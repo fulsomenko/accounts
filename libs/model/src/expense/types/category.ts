@@ -1,0 +1,17 @@
+export type ExpenseCategory = 
+  | 'office_supplies'
+  | 'travel'
+  | 'meals'
+  | 'marketing'
+  | 'software'
+  | 'equipment'
+  | 'rent'
+  | 'utilities'
+  | 'phone'
+  | 'internet'
+  | 'insurance'
+  | 'consulting'
+  | 'legal'
+  | 'accounting'
+  | 'bank_fees'
+  | 'other';

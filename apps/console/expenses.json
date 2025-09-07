@@ -1,0 +1,50 @@
+[
+  {
+    "expense_id": "exp_1757274899910_pez2thl1g",
+    "category": "software",
+    "description": "Subscription for development tools",
+    "amount": 1000,
+    "currency": "SEK",
+    "sek_amount": 1000,
+    "expense_date": "2025-09-07T19:54:59.910Z",
+    "payment_method": "company_card",
+    "business_percentage": 100,
+    "vat_amount": 250,
+    "vat_rate": 25,
+    "is_recurring": false,
+    "account_number": 6212,
+    "notes": "Added via console application"
+  },
+  {
+    "expense_id": "exp_1757276293691_c3gezxeoc",
+    "category": "travel",
+    "description": "Business trip to Stockholm",
+    "amount": 600,
+    "currency": "SEK",
+    "sek_amount": 600,
+    "expense_date": "2025-09-07T20:18:13.691Z",
+    "payment_method": "company_card",
+    "business_percentage": 100,
+    "vat_amount": 150,
+    "vat_rate": 25,
+    "is_recurring": false,
+    "account_number": 6250,
+    "notes": "Added via console application"
+  },
+  {
+    "expense_id": "exp_1757279629984_f3hi3b4cr",
+    "category": "equipment",
+    "description": "Laptop workstation",
+    "amount": 16000,
+    "currency": "SEK",
+    "sek_amount": 16000,
+    "expense_date": "2025-09-07T21:13:49.984Z",
+    "payment_method": "company_card",
+    "business_percentage": 100,
+    "vat_amount": 4000,
+    "vat_rate": 25,
+    "is_recurring": false,
+    "account_number": 6300,
+    "notes": "Added via console application"
+  }
+]

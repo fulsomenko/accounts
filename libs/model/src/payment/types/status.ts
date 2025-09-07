@@ -1,0 +1,1 @@
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'disputed';

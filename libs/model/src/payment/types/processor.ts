@@ -1,0 +1,1 @@
+export type PaymentProcessor = 'stripe' | 'paypal' | 'swish' | 'bank_transfer';
