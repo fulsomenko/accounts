@@ -1,6 +1,7 @@
 import * as readline from 'readline';
-import { ExpenseCategory } from '@accounting/model';
+import { ExpenseCategory, IncomeCategory, INCOME_CATEGORY_LABELS, IncomeCreateInput } from '@accounting/model';
 import { ExpenseService } from './expense-service.js';
+import { IncomeService } from './income-service.js';
 import { VatReportingService } from './vat-reporting.js';
 import { ReportingService } from './reporting-service.js';
 import { calculateVat, formatVatSummary } from '../utils/vat-calculator.js';
@@ -10,6 +11,7 @@ export class InteractiveService {
   
   constructor(
     private expenseService: ExpenseService,
+    private incomeService: IncomeService,
     private vatReportingService: VatReportingService,
     private reportingService: ReportingService
   ) {
@@ -30,16 +32,18 @@ export class InteractiveService {
     console.log('Main Menu:');
     console.log('1. Calculate VAT');
     console.log('2. Add Expense');
-    console.log('3. List Expenses');
-    console.log('4. Generate Reports');
-    console.log('5. VAT Report');
-    console.log('6. Monthly Summary');
-    console.log('7. Show Chart of Accounts');
-    console.log('8. Help');
-    console.log('9. Exit');
+    console.log('3. Add Income');
+    console.log('4. List Expenses');
+    console.log('5. List Income');
+    console.log('6. Generate Reports');
+    console.log('7. VAT Report');
+    console.log('8. Monthly Summary');
+    console.log('9. Show Chart of Accounts');
+    console.log('10. Help');
+    console.log('11. Exit');
     console.log('');
 
-    const choice = await this.prompt('Select an option (1-9): ');
+    const choice = await this.prompt('Select an option (1-11): ');
     
     switch (choice.trim()) {
       case '1':
@@ -49,24 +53,30 @@ export class InteractiveService {
         await this.addExpenseMenu();
         break;
       case '3':
-        await this.listExpensesMenu();
+        await this.addIncomeMenu();
         break;
       case '4':
-        await this.reportsMenu();
+        await this.listExpensesMenu();
         break;
       case '5':
-        await this.vatReportMenu();
+        await this.listIncomesMenu();
         break;
       case '6':
-        await this.monthlySummaryMenu();
+        await this.reportsMenu();
         break;
       case '7':
-        await this.showAccountsMenu();
+        await this.vatReportMenu();
         break;
       case '8':
-        await this.showHelpMenu();
+        await this.monthlySummaryMenu();
         break;
       case '9':
+        await this.showAccountsMenu();
+        break;
+      case '10':
+        await this.showHelpMenu();
+        break;
+      case '11':
         console.log('Goodbye! 👋');
         this.close();
         return;
@@ -76,7 +86,7 @@ export class InteractiveService {
     }
     
     // Return to main menu unless exiting
-    if (choice.trim() !== '9') {
+    if (choice.trim() !== '11') {
       await this.prompt('\nPress Enter to return to main menu...');
       console.clear();
       await this.showMainMenu();
@@ -132,7 +142,7 @@ export class InteractiveService {
       return;
     }
 
-    const category = categories[categoryIndex];
+    const category = categories[categoryIndex]!;
     const description = await this.prompt('Enter description: ');
 
     if (!description.trim()) {
@@ -159,6 +169,76 @@ export class InteractiveService {
     }
   }
 
+  private async addIncomeMenu(): Promise<void> {
+    console.log('\n--- Add Income/Revenue ---');
+    
+    const amountStr = await this.prompt('Enter income amount (SEK): ');
+    const amount = parseFloat(amountStr);
+    
+    if (isNaN(amount) || amount <= 0) {
+      console.log('Invalid amount. Please enter a positive number.');
+      return;
+    }
+
+    console.log('\nAvailable categories:');
+    const categories: IncomeCategory[] = [
+      'goods_sweden', 'goods_eu', 'goods_export', 
+      'services_sweden', 'services_eu', 'services_export',
+      'consulting', 'software_license', 'subscription', 'other_revenue'
+    ];
+    
+    categories.forEach((cat, index) => {
+      console.log(`${index + 1}. ${cat} - ${INCOME_CATEGORY_LABELS[cat]}`);
+    });
+
+    const categoryChoice = await this.prompt('\nSelect category (1-10): ');
+    const categoryIndex = parseInt(categoryChoice) - 1;
+    
+    if (categoryIndex < 0 || categoryIndex >= categories.length) {
+      console.log('Invalid category selection.');
+      return;
+    }
+
+    const category = categories[categoryIndex]!;
+    const description = await this.prompt('Enter description: ');
+
+    if (!description.trim()) {
+      console.log('Description cannot be empty.');
+      return;
+    }
+
+    // Optional fields
+    const invoiceNumber = await this.prompt('Invoice number (optional): ');
+    const customerIdInput = await this.prompt('Customer ID (optional): ');
+    const paymentMethodInput = await this.prompt('Payment method (optional): ');
+
+    try {
+      const incomeData: IncomeCreateInput = {
+        amount,
+        category,
+        description: description.trim(),
+        ...(invoiceNumber.trim() && { invoice_number: invoiceNumber.trim() }),
+        ...(customerIdInput.trim() && { customer_id: customerIdInput.trim() }),
+        ...(paymentMethodInput.trim() && { payment_method: paymentMethodInput.trim() })
+      };
+
+      const income = this.incomeService.createIncome(incomeData);
+      
+      console.log('\n✅ Income added successfully!');
+      console.log(`   Amount: ${income.sek_amount} SEK (Net: ${income.amount} SEK)`);
+      console.log(`   Category: ${income.category}`);
+      console.log(`   Description: ${income.description}`);
+      console.log(`   Account: ${income.account_number}`);
+      console.log(`   VAT: ${income.vat_amount?.toFixed(2) || 0} SEK`);
+      if (income.invoice_number) {
+        console.log(`   Invoice: ${income.invoice_number}`);
+      }
+      console.log(`   ID: ${income.income_id}`);
+    } catch (error) {
+      console.log('Error adding income:', error);
+    }
+  }
+
   private async listExpensesMenu(): Promise<void> {
     console.log('\n--- Recorded Expenses ---');
     
@@ -181,6 +261,37 @@ export class InteractiveService {
     });
 
     console.log(`\nTotal Net Expenses: ${total.toFixed(2)} SEK`);
+    console.log(`Total VAT: ${totalVat.toFixed(2)} SEK`);
+  }
+
+  private async listIncomesMenu(): Promise<void> {
+    console.log('\n--- Recorded Income ---');
+    
+    const incomes = this.incomeService.getIncomes();
+    
+    if (incomes.length === 0) {
+      console.log('No income recorded yet.');
+      return;
+    }
+    
+    const totalRevenue = this.incomeService.getTotalRevenue();
+    const totalVat = this.incomeService.getTotalVat();
+    
+    incomes.forEach((income, index) => {
+      console.log(`\n${index + 1}. ${income.description}`);
+      console.log(`   Amount: ${income.sek_amount} SEK (Net: ${income.amount} SEK)`);
+      console.log(`   Category: ${income.category} | Account: ${income.account_number}`);
+      console.log(`   VAT: ${income.vat_amount?.toFixed(2) || 0} SEK`);
+      console.log(`   Date: ${income.income_date.toLocaleDateString()}`);
+      if (income.invoice_number) {
+        console.log(`   Invoice: ${income.invoice_number}`);
+      }
+      if (income.customer_id) {
+        console.log(`   Customer: ${income.customer_id}`);
+      }
+    });
+
+    console.log(`\nTotal Revenue: ${totalRevenue.toFixed(2)} SEK`);
     console.log(`Total VAT: ${totalVat.toFixed(2)} SEK`);
   }
 
@@ -243,7 +354,7 @@ export class InteractiveService {
     }
 
     try {
-      const vatReport = this.vatReportingService.generateMonthlyVatReport(year, month);
+      const vatReport = await this.vatReportingService.generateMonthlyVatReport(year, month);
       console.log('\n' + this.vatReportingService.formatVatReport(vatReport));
     } catch (error) {
       console.log('Error generating VAT report:', error);
@@ -294,19 +405,26 @@ export class InteractiveService {
     console.log('\n--- Help ---');
     console.log('This Swedish Aktiebolag Accounting Console helps you:');
     console.log('• Calculate VAT for different countries');
-    console.log('• Record and track business expenses');
+    console.log('• Record and track business expenses and income');
     console.log('• Generate income statements and trial balances');
     console.log('• Create VAT reports for tax filing');
-    console.log('• View monthly expense summaries');
+    console.log('• View monthly summaries for expenses and income');
     console.log('• Access the Swedish BAS chart of accounts');
     console.log('');
-    console.log('All expenses are automatically assigned Swedish BAS account numbers');
+    console.log('All transactions are automatically assigned Swedish BAS account numbers');
     console.log('and VAT is calculated according to Swedish tax rules (25% standard rate).');
+    console.log('');
+    console.log('Income categories support different VAT treatments:');
+    console.log('• Sweden sales: 25% VAT');
+    console.log('• EU sales: 0% VAT (reverse charge)');
+    console.log('• Export sales: 0% VAT');
     console.log('');
     console.log('You can also use command-line mode by providing arguments:');
     console.log('  npm run dev vat 1000 SE');
     console.log('  npm run dev expense 500 office_supplies "Description"');
+    console.log('  npm run dev income 5000 services_sweden "Consulting"');
     console.log('  npm run dev list');
+    console.log('  npm run dev list-income');
     console.log('');
   }
 

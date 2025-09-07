@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 
 import { calculateVat, formatVatSummary } from './utils/vat-calculator.js';
-import { ExpenseCategory } from '@accounting/model';
+import { ExpenseCategory, IncomeCategory } from '@accounting/model';
 import { ExpenseService } from './services/expense-service.js';
+import { IncomeService } from './services/income-service.js';
 import { VatReportingService } from './services/vat-reporting.js';
 import { ReportingService } from './services/reporting-service.js';
 import { InteractiveService } from './services/interactive-service.js';
 
 class AccountingConsole {
   private expenseService: ExpenseService;
+  private incomeService: IncomeService;
   private vatReportingService: VatReportingService;
   private reportingService: ReportingService;
 
   constructor() {
     this.expenseService = new ExpenseService();
+    this.incomeService = new IncomeService();
     this.vatReportingService = new VatReportingService(this.expenseService);
-    this.reportingService = new ReportingService(this.expenseService);
+    this.reportingService = new ReportingService(this.expenseService, this.incomeService);
   }
 
   async run(): Promise<void> {
@@ -25,6 +28,7 @@ class AccountingConsole {
     if (!command) {
       const interactiveService = new InteractiveService(
         this.expenseService,
+        this.incomeService,
         this.vatReportingService,
         this.reportingService
       );
@@ -43,8 +47,14 @@ class AccountingConsole {
       case 'expense':
         await this.addExpenseCommand();
         break;
+      case 'income':
+        await this.addIncomeCommand();
+        break;
       case 'list':
         await this.listExpensesCommand();
+        break;
+      case 'list-income':
+        await this.listIncomesCommand();
         break;
       case 'report':
         await this.generateReportCommand();
@@ -61,6 +71,7 @@ class AccountingConsole {
       case 'interactive':
         const interactiveService = new InteractiveService(
           this.expenseService,
+          this.incomeService,
           this.vatReportingService,
           this.reportingService
         );
@@ -120,6 +131,37 @@ class AccountingConsole {
     }
   }
 
+  private async addIncomeCommand(): Promise<void> {
+    const amount = parseFloat(process.argv[3] || '0');
+    const category = process.argv[4] as IncomeCategory;
+    const description = process.argv.slice(5).join(' ');
+
+    if (!amount || !category || !description) {
+      console.error('Error: Missing required parameters');
+      console.log('Usage: npm run dev income <amount> <category> <description>');
+      console.log('Categories: goods_sweden, goods_eu, goods_export, services_sweden, services_eu, consulting, software_license, subscription, other_revenue');
+      return;
+    }
+
+    try {
+      const income = this.incomeService.createIncome({
+        amount,
+        category,
+        description
+      });
+      
+      console.log('✅ Income added successfully:');
+      console.log(`   Amount: ${income.sek_amount} SEK (Net: ${income.amount} SEK)`);
+      console.log(`   Category: ${income.category}`);
+      console.log(`   Description: ${income.description}`);
+      console.log(`   Account: ${income.account_number}`);
+      console.log(`   VAT: ${income.vat_amount?.toFixed(2) || 0} SEK`);
+      console.log(`   ID: ${income.income_id}`);
+    } catch (error) {
+      console.error('Error adding income:', error);
+    }
+  }
+
   private async listExpensesCommand(): Promise<void> {
     const expenses = this.expenseService.getExpenses();
     
@@ -144,6 +186,36 @@ class AccountingConsole {
     });
 
     console.log(`Total Net Expenses: ${total.toFixed(2)} SEK`);
+    console.log(`Total VAT: ${totalVat.toFixed(2)} SEK`);
+  }
+
+  private async listIncomesCommand(): Promise<void> {
+    const incomes = this.incomeService.getIncomes();
+    
+    if (incomes.length === 0) {
+      console.log('No income recorded yet.');
+      return;
+    }
+
+    console.log('Recorded Income:');
+    console.log('================');
+    
+    const totalRevenue = this.incomeService.getTotalRevenue();
+    const totalVat = this.incomeService.getTotalVat();
+    
+    incomes.forEach((income, index) => {
+      console.log(`${index + 1}. ${income.description}`);
+      console.log(`   Amount: ${income.sek_amount} SEK (Net: ${income.amount} SEK)`);
+      console.log(`   Category: ${income.category} | Account: ${income.account_number}`);
+      console.log(`   VAT: ${income.vat_amount?.toFixed(2) || 0} SEK`);
+      console.log(`   Date: ${income.income_date.toLocaleDateString()}`);
+      if (income.invoice_number) {
+        console.log(`   Invoice: ${income.invoice_number}`);
+      }
+      console.log('');
+    });
+
+    console.log(`Total Revenue: ${totalRevenue.toFixed(2)} SEK`);
     console.log(`Total VAT: ${totalVat.toFixed(2)} SEK`);
   }
 
@@ -219,7 +291,9 @@ class AccountingConsole {
     console.log('COMMAND-LINE MODE:');
     console.log('  vat <amount> [country]        - Calculate VAT for amount');
     console.log('  expense <amount> <category> <description> - Add business expense');
+    console.log('  income <amount> <category> <description>  - Add income/revenue');
     console.log('  list                          - List all recorded expenses');
+    console.log('  list-income                   - List all recorded income');
     console.log('  report <type> [year] [month]  - Generate accounting reports');
     console.log('  vat-report [year] [month]     - Generate VAT report');
     console.log('  accounts                      - Show chart of accounts');
@@ -230,6 +304,8 @@ class AccountingConsole {
     console.log('  npm run dev                                 # Interactive mode');
     console.log('  npm run dev vat 1000 SE                    # Calculate Swedish VAT');
     console.log('  npm run dev expense 250 office_supplies "Paper and pens"');
+    console.log('  npm run dev income 5000 services_sweden "Consulting project"');
+    console.log('  npm run dev list-income                     # List all income');
     console.log('  npm run dev report income 2024 12          # December income statement');
     console.log('  npm run dev vat-report 2024 12             # December VAT report');
     console.log('  npm run dev summary 2024 12                # December summary');
@@ -237,6 +313,10 @@ class AccountingConsole {
     console.log('Expense categories:');
     console.log('  office_supplies, travel, meals, marketing, software,');
     console.log('  equipment, rent, utilities, consulting, legal, accounting');
+    console.log('');
+    console.log('Income categories:');
+    console.log('  goods_sweden, goods_eu, goods_export, services_sweden,');
+    console.log('  services_eu, consulting, software_license, subscription, other_revenue');
     console.log('');
     console.log('Report types:');
     console.log('  income - Income statement');

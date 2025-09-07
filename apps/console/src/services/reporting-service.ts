@@ -1,4 +1,5 @@
 import { ExpenseService } from './expense-service.js';
+import { IncomeService } from './income-service.js';
 import { 
   AccountType, 
   getAccountsByType, 
@@ -47,7 +48,10 @@ export interface TrialBalanceAccount {
 }
 
 export class ReportingService {
-  constructor(private expenseService: ExpenseService) {}
+  constructor(
+    private expenseService: ExpenseService,
+    private incomeService?: IncomeService
+  ) {}
 
   generateIncomeStatement(year: number, month?: number): IncomeStatementData {
     let startDate: Date;
@@ -92,41 +96,86 @@ export class ReportingService {
 
     const total_expenses = Array.from(expensesByAccount.values()).reduce((sum, amount) => sum + amount, 0);
 
+    // Process revenue if income service is available
+    let revenueSummaries: AccountSummary[] = [];
+    let total_revenue = 0;
+
+    if (this.incomeService) {
+      const incomes = this.incomeService.getIncomesByDateRange(startDate, endDate);
+      
+      // Group income by account number
+      const revenueByAccount = new Map<number, number>();
+      for (const income of incomes) {
+        const accountNumber = income.account_number || 3001; // Default to "Sales goods Sweden"
+        const currentAmount = revenueByAccount.get(accountNumber) || 0;
+        revenueByAccount.set(accountNumber, currentAmount + income.sek_amount);
+      }
+
+      // Create revenue summaries
+      for (const [accountNumber, amount] of revenueByAccount) {
+        const account = getAccountByNumber(accountNumber);
+        if (account) {
+          revenueSummaries.push({
+            account_number: accountNumber,
+            account_name: account.account_name,
+            balance: amount
+          });
+        }
+      }
+
+      // Sort by account number
+      revenueSummaries.sort((a, b) => a.account_number - b.account_number);
+      total_revenue = Array.from(revenueByAccount.values()).reduce((sum, amount) => sum + amount, 0);
+    }
+
     return {
       period,
-      revenue: [], // TODO: Add revenue tracking
+      revenue: revenueSummaries,
       expenses: expenseSummaries,
-      total_revenue: 0, // TODO: Add revenue tracking
+      total_revenue,
       total_expenses,
-      net_income: 0 - total_expenses // Negative because we only track expenses so far
+      net_income: total_revenue - total_expenses
     };
   }
 
   generateTrialBalance(date: Date = new Date()): TrialBalanceData {
-    const expenses = this.expenseService.getExpensesByDateRange(
-      new Date(date.getFullYear(), 0, 1),
-      date
-    );
+    const startOfYear = new Date(date.getFullYear(), 0, 1);
+    const expenses = this.expenseService.getExpensesByDateRange(startOfYear, date);
 
-    const accounts: TrialBalanceAccount[] = [];
-    const accountBalances = new Map<number, number>();
+    const accountBalances = new Map<number, { debit: number; credit: number }>();
 
-    // Process expenses
+    // Process expenses (debits)
     for (const expense of expenses) {
       const accountNumber = expense.account_number || 6590;
-      const currentBalance = accountBalances.get(accountNumber) || 0;
-      accountBalances.set(accountNumber, currentBalance + expense.sek_amount);
+      if (!accountBalances.has(accountNumber)) {
+        accountBalances.set(accountNumber, { debit: 0, credit: 0 });
+      }
+      accountBalances.get(accountNumber)!.debit += expense.sek_amount;
+    }
+
+    // Process income (credits) if income service is available
+    if (this.incomeService) {
+      const incomes = this.incomeService.getIncomesByDateRange(startOfYear, date);
+      
+      for (const income of incomes) {
+        const accountNumber = income.account_number || 3001;
+        if (!accountBalances.has(accountNumber)) {
+          accountBalances.set(accountNumber, { debit: 0, credit: 0 });
+        }
+        accountBalances.get(accountNumber)!.credit += income.sek_amount;
+      }
     }
 
     // Create trial balance accounts
-    for (const [accountNumber, balance] of accountBalances) {
+    const accounts: TrialBalanceAccount[] = [];
+    for (const [accountNumber, balances] of accountBalances) {
       const account = getAccountByNumber(accountNumber);
       if (account) {
         accounts.push({
           account_number: accountNumber,
           account_name: account.account_name,
-          debit_balance: balance, // Expenses are debits
-          credit_balance: 0
+          debit_balance: balances.debit,
+          credit_balance: balances.credit
         });
       }
     }
