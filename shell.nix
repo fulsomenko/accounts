@@ -5,9 +5,9 @@ pkgs.mkShell rec {
 
   PGHOST = "localhost";
   PGPORT = 5432;
-  PGUSER = "trade_show";
+  PGUSER = "accounting";
   PGPASSWORD = "a_password";
-  PGDATABASE = "trade_show_dev";
+  PGDATABASE = "accounting_dev";
 
   DB_URL = "postgresql://${PGUSER}:${PGPASSWORD}@${PGHOST}:${toString PGPORT}/${PGDATABASE}";
 

@@ -24,8 +24,8 @@ export class Database {
     this.pool = new Pool({
       host: host || 'localhost',
       port: port || 5432,
-      database: database || 'trade_show_dev',
-      user: user || 'trade_show',
+      database: database || 'accounting_dev',
+      user: user || 'accounting',
       password: password || 'a_password',
     });
   }
