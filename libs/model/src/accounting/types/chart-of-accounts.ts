@@ -1,4 +1,4 @@
-// Swedish BAS (Baskontoplan) Chart of Accounts for Aktiebolag
+// Swedish BAS (Business Accounting Standard) Chart of Accounts for Limited Company
 export interface ChartOfAccount {
   account_number: number;
   account_name: string;
@@ -17,33 +17,33 @@ export enum AccountType {
   EXPENSES = 'expenses'
 }
 
-// Swedish BAS Chart of Accounts (Baskontoplan)
-export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
+// Swedish BAS Chart of Accounts (English names with Swedish account numbers)
+export const CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   // ASSETS (1000-1999)
   {
     account_number: 1010,
-    account_name: 'Utvecklingsutgifter',
+    account_name: 'Development Costs',
     account_type: AccountType.ASSETS,
     description: 'Development costs',
     is_active: true
   },
   {
     account_number: 1020,
-    account_name: 'Koncessioner, patent, licenser m m',
+    account_name: 'Patents and Licenses',
     account_type: AccountType.ASSETS,
     description: 'Patents, licenses, trademarks',
     is_active: true
   },
   {
     account_number: 1030,
-    account_name: 'Hyresrätter och liknande rättigheter',
+    account_name: 'Leasehold Rights',
     account_type: AccountType.ASSETS,
     description: 'Leasehold rights',
     is_active: true
   },
   {
     account_number: 1040,
-    account_name: 'Varumärken',
+    account_name: 'Trademarks',
     account_type: AccountType.ASSETS,
     description: 'Trademarks',
     is_active: true
@@ -57,28 +57,28 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 1220,
-    account_name: 'Inventarier, verktyg och installationer',
+    account_name: 'Equipment and Tools',
     account_type: AccountType.ASSETS,
     description: 'Equipment, tools and installations',
     is_active: true
   },
   {
     account_number: 1510,
-    account_name: 'Kundfordringar',
+    account_name: 'Accounts Receivable',
     account_type: AccountType.ASSETS,
     description: 'Accounts receivable',
     is_active: true
   },
   {
     account_number: 1630,
-    account_name: 'Skattekonto',
+    account_name: 'Tax Account',
     account_type: AccountType.ASSETS,
     description: 'Tax account',
     is_active: true
   },
   {
     account_number: 1650,
-    account_name: 'Momsfordran',
+    account_name: 'VAT Receivable',
     account_type: AccountType.ASSETS,
     description: 'VAT receivable',
     is_active: true,
@@ -86,79 +86,81 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 1910,
-    account_name: 'Kassa',
+    account_name: 'Cash',
     account_type: AccountType.ASSETS,
     description: 'Cash',
     is_active: true
   },
   {
     account_number: 1930,
-    account_name: 'Checkräkningskonto',
+    account_name: 'Bank Account',
     account_type: AccountType.ASSETS,
     description: 'Bank account',
     is_active: true
   },
 
-  // LIABILITIES (2000-2999)
+  // EQUITY (2000-2099)
   {
     account_number: 2010,
-    account_name: 'Aktiekapital',
+    account_name: 'Share Capital',
     account_type: AccountType.EQUITY,
     description: 'Share capital',
     is_active: true
   },
   {
     account_number: 2018,
-    account_name: 'Reservfond',
+    account_name: 'Reserve Fund',
     account_type: AccountType.EQUITY,
     description: 'Reserve fund',
     is_active: true
   },
   {
     account_number: 2091,
-    account_name: 'Balanserat resultat',
+    account_name: 'Retained Earnings',
     account_type: AccountType.EQUITY,
     description: 'Retained earnings',
     is_active: true
   },
   {
     account_number: 2099,
-    account_name: 'Årets resultat',
+    account_name: 'Current Year Result',
     account_type: AccountType.EQUITY,
     description: 'Current year result',
     is_active: true
   },
+
+  // LIABILITIES (2100-2999)
   {
     account_number: 2440,
-    account_name: 'Leverantörsskulder',
+    account_name: 'Accounts Payable',
     account_type: AccountType.LIABILITIES,
     description: 'Accounts payable',
     is_active: true
   },
   {
     account_number: 2510,
-    account_name: 'Kortfristiga skulder till kreditinstitut',
+    account_name: 'Short-term Bank Debt',
     account_type: AccountType.LIABILITIES,
     description: 'Short-term bank debt',
     is_active: true
   },
   {
     account_number: 2610,
-    account_name: 'Skulder avseende skatter och avgifter',
+    account_name: 'Tax Liabilities',
     account_type: AccountType.LIABILITIES,
     description: 'Tax and fee liabilities',
     is_active: true
   },
   {
     account_number: 2620,
-    account_name: 'Personalskatt',
+    account_name: 'Payroll Tax',
     account_type: AccountType.LIABILITIES,
     description: 'Payroll tax',
     is_active: true
   },
   {
     account_number: 2630,
-    account_name: 'Mervärdesskatt',
+    account_name: 'VAT Payable',
     account_type: AccountType.LIABILITIES,
     description: 'VAT payable',
     is_active: true,
@@ -168,7 +170,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   // REVENUE (3000-3999)
   {
     account_number: 3001,
-    account_name: 'Försäljning varor, Sverige',
+    account_name: 'Sales of Goods - Sweden',
     account_type: AccountType.REVENUE,
     description: 'Sales of goods, Sweden',
     is_active: true,
@@ -176,7 +178,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 3002,
-    account_name: 'Försäljning varor, EU',
+    account_name: 'Sales of Goods - EU',
     account_type: AccountType.REVENUE,
     description: 'Sales of goods, EU',
     is_active: true,
@@ -184,7 +186,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 3003,
-    account_name: 'Försäljning varor, export',
+    account_name: 'Sales of Goods - Export',
     account_type: AccountType.REVENUE,
     description: 'Export sales',
     is_active: true,
@@ -192,7 +194,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 3051,
-    account_name: 'Försäljning tjänster, Sverige',
+    account_name: 'Sales of Services - Sweden',
     account_type: AccountType.REVENUE,
     description: 'Sales of services, Sweden',
     is_active: true,
@@ -200,7 +202,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 3052,
-    account_name: 'Försäljning tjänster, EU',
+    account_name: 'Sales of Services - EU',
     account_type: AccountType.REVENUE,
     description: 'Sales of services, EU',
     is_active: true,
@@ -210,7 +212,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   // EXPENSES (4000-8999)
   {
     account_number: 4000,
-    account_name: 'Inköp av varor',
+    account_name: 'Purchase of Goods',
     account_type: AccountType.EXPENSES,
     description: 'Purchase of goods',
     is_active: true,
@@ -218,7 +220,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 5410,
-    account_name: 'Förbrukningsinventarier',
+    account_name: 'Consumable Supplies',
     account_type: AccountType.EXPENSES,
     description: 'Consumable supplies',
     is_active: true,
@@ -226,7 +228,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6110,
-    account_name: 'Kontorsmaterial',
+    account_name: 'Office Supplies',
     account_type: AccountType.EXPENSES,
     description: 'Office supplies',
     is_active: true,
@@ -234,7 +236,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6212,
-    account_name: 'Telefon',
+    account_name: 'Telephone',
     account_type: AccountType.EXPENSES,
     description: 'Telephone',
     is_active: true,
@@ -242,7 +244,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6250,
-    account_name: 'Resor',
+    account_name: 'Travel Expenses',
     account_type: AccountType.EXPENSES,
     description: 'Travel expenses',
     is_active: true,
@@ -250,7 +252,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6300,
-    account_name: 'Inventarier',
+    account_name: 'Equipment Purchases',
     account_type: AccountType.EXPENSES,
     description: 'Equipment purchases',
     is_active: true,
@@ -258,7 +260,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6330,
-    account_name: 'Konsulttjänster',
+    account_name: 'Consulting Services',
     account_type: AccountType.EXPENSES,
     description: 'Consulting services',
     is_active: true,
@@ -266,7 +268,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6340,
-    account_name: 'Juridiska tjänster',
+    account_name: 'Legal Services',
     account_type: AccountType.EXPENSES,
     description: 'Legal services',
     is_active: true,
@@ -274,7 +276,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6350,
-    account_name: 'Redovisningstjänster',
+    account_name: 'Accounting Services',
     account_type: AccountType.EXPENSES,
     description: 'Accounting services',
     is_active: true,
@@ -282,7 +284,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6420,
-    account_name: 'Representation',
+    account_name: 'Business Entertainment',
     account_type: AccountType.EXPENSES,
     description: 'Business entertainment',
     is_active: true,
@@ -290,14 +292,14 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6570,
-    account_name: 'Bankavgifter',
+    account_name: 'Bank Charges',
     account_type: AccountType.EXPENSES,
     description: 'Bank charges',
     is_active: true
   },
   {
     account_number: 6590,
-    account_name: 'Övriga externa kostnader',
+    account_name: 'Other External Costs',
     account_type: AccountType.EXPENSES,
     description: 'Other external costs',
     is_active: true,
@@ -305,7 +307,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6911,
-    account_name: 'Lokalhyra',
+    account_name: 'Rent',
     account_type: AccountType.EXPENSES,
     description: 'Rent',
     is_active: true,
@@ -313,7 +315,7 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 6970,
-    account_name: 'Övriga lokalkostnader',
+    account_name: 'Other Facility Costs',
     account_type: AccountType.EXPENSES,
     description: 'Other facility costs',
     is_active: true,
@@ -321,35 +323,35 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
   },
   {
     account_number: 7010,
-    account_name: 'Löner till tjänstemän',
+    account_name: 'Employee Salaries',
     account_type: AccountType.EXPENSES,
     description: 'Salaries to employees',
     is_active: true
   },
   {
     account_number: 7510,
-    account_name: 'Arbetsgivaravgifter',
+    account_name: 'Employer Contributions',
     account_type: AccountType.EXPENSES,
     description: 'Employer contributions',
     is_active: true
   },
   {
     account_number: 8310,
-    account_name: 'Förlust vid avyttring av anläggningstillgångar',
+    account_name: 'Loss on Asset Disposal',
     account_type: AccountType.EXPENSES,
     description: 'Loss on disposal of fixed assets',
     is_active: true
   },
   {
     account_number: 8410,
-    account_name: 'Räntekostnader',
+    account_name: 'Interest Expenses',
     account_type: AccountType.EXPENSES,
     description: 'Interest expenses',
     is_active: true
   },
   {
     account_number: 8910,
-    account_name: 'Skatt på årets resultat',
+    account_name: 'Income Tax',
     account_type: AccountType.EXPENSES,
     description: 'Tax on current year result',
     is_active: true
@@ -358,11 +360,11 @@ export const SWEDISH_CHART_OF_ACCOUNTS: ChartOfAccount[] = [
 
 // Helper functions
 export function getAccountByNumber(accountNumber: number): ChartOfAccount | undefined {
-  return SWEDISH_CHART_OF_ACCOUNTS.find(account => account.account_number === accountNumber);
+  return CHART_OF_ACCOUNTS.find(account => account.account_number === accountNumber);
 }
 
 export function getAccountsByType(accountType: AccountType): ChartOfAccount[] {
-  return SWEDISH_CHART_OF_ACCOUNTS.filter(account => account.account_type === accountType);
+  return CHART_OF_ACCOUNTS.filter(account => account.account_type === accountType);
 }
 
 export function getAssetAccounts(): ChartOfAccount[] {
@@ -383,4 +385,29 @@ export function getRevenueAccounts(): ChartOfAccount[] {
 
 export function getExpenseAccounts(): ChartOfAccount[] {
   return getAccountsByType(AccountType.EXPENSES);
+}
+
+// Common account shortcuts
+export function getBankAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(1930);
+}
+
+export function getCashAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(1910);
+}
+
+export function getVATReceivableAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(1650);
+}
+
+export function getVATPayableAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(2630);
+}
+
+export function getAccountsPayableAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(2440);
+}
+
+export function getAccountsReceivableAccount(): ChartOfAccount | undefined {
+  return getAccountByNumber(1510);
 }

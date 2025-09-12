@@ -41,7 +41,9 @@ export interface IncomeUpdateInput extends Partial<IncomeCreateInput> {
 export interface IncomeSummary {
   total_revenue: number;
   total_vat: number;
+  total_gross: number;
   income_count: number;
   by_category: Record<string, number>;
   by_month?: Record<string, number>;
+  period?: string;
 }

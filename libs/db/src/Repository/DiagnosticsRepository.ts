@@ -1,7 +1,14 @@
 import type { Database } from '../Database/Database.js';
 import { DeviceRow } from './DeviceRepository.js';
 import type { Repository } from './Repository.js';
-import type { Diagnostics } from '@accounting/device';
+interface Diagnostics {
+  hw: string;
+  fw: string;
+  sw: string;
+  status: boolean;
+  checksum: string;
+  loggedAt?: Date;
+}
 
 export interface DiagnosticsRow {
   id: string;

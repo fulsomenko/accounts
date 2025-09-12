@@ -1,0 +1,100 @@
+#FLAGGA 0
+#FORMAT UTF8
+#SIETYP 4
+#PROGRAM "Accounting Console" 1.0.0
+#GEN 20250911 console-user
+#FNAMN "Memes Studio AB"
+#ORGNR 556789-0123
+#ADRESS "Max Lindahl" "Utvecklargatan 1" "123 45 Stockholm" "08-123 456 78"
+#RAR 0 20250101 20251231
+#TAXAR 2025
+#VALUTA SEK
+#KPTYP BAS2007
+#KONTO 1010 "Development Costs"
+#KTYP 1010 T
+#KONTO 1020 "Patents and Licenses"
+#KTYP 1020 T
+#KONTO 1030 "Leasehold Rights"
+#KTYP 1030 T
+#KONTO 1040 Trademarks
+#KTYP 1040 T
+#KONTO 1050 Goodwill
+#KTYP 1050 T
+#KONTO 1220 "Equipment and Tools"
+#KTYP 1220 T
+#KONTO 1510 "Accounts Receivable"
+#KTYP 1510 T
+#KONTO 1630 "Tax Account"
+#KTYP 1630 T
+#KONTO 1650 "VAT Receivable"
+#KTYP 1650 T
+#KONTO 1910 Cash
+#KTYP 1910 T
+#KONTO 1930 "Bank Account"
+#KTYP 1930 T
+#KONTO 2010 "Share Capital"
+#KTYP 2010 S
+#KONTO 2018 "Reserve Fund"
+#KTYP 2018 S
+#KONTO 2091 "Retained Earnings"
+#KTYP 2091 S
+#KONTO 2099 "Current Year Result"
+#KTYP 2099 S
+#KONTO 2440 "Accounts Payable"
+#KTYP 2440 S
+#KONTO 2510 "Short-term Bank Debt"
+#KTYP 2510 S
+#KONTO 2610 "Tax Liabilities"
+#KTYP 2610 S
+#KONTO 2620 "Payroll Tax"
+#KTYP 2620 S
+#KONTO 2630 "VAT Payable"
+#KTYP 2630 S
+#KONTO 3001 "Sales of Goods - Sweden"
+#KTYP 3001 I
+#KONTO 3002 "Sales of Goods - EU"
+#KTYP 3002 I
+#KONTO 3003 "Sales of Goods - Export"
+#KTYP 3003 I
+#KONTO 3051 "Sales of Services - Sweden"
+#KTYP 3051 I
+#KONTO 3052 "Sales of Services - EU"
+#KTYP 3052 I
+#KONTO 4000 "Purchase of Goods"
+#KTYP 4000 U
+#KONTO 5410 "Consumable Supplies"
+#KTYP 5410 U
+#KONTO 6110 "Office Supplies"
+#KTYP 6110 U
+#KONTO 6212 Telephone
+#KTYP 6212 U
+#KONTO 6250 "Travel Expenses"
+#KTYP 6250 U
+#KONTO 6300 "Equipment Purchases"
+#KTYP 6300 U
+#KONTO 6330 "Consulting Services"
+#KTYP 6330 U
+#KONTO 6340 "Legal Services"
+#KTYP 6340 U
+#KONTO 6350 "Accounting Services"
+#KTYP 6350 U
+#KONTO 6420 "Business Entertainment"
+#KTYP 6420 U
+#KONTO 6570 "Bank Charges"
+#KTYP 6570 U
+#KONTO 6590 "Other External Costs"
+#KTYP 6590 U
+#KONTO 6911 Rent
+#KTYP 6911 U
+#KONTO 6970 "Other Facility Costs"
+#KTYP 6970 U
+#KONTO 7010 "Employee Salaries"
+#KTYP 7010 U
+#KONTO 7510 "Employer Contributions"
+#KTYP 7510 U
+#KONTO 8310 "Loss on Asset Disposal"
+#KTYP 8310 U
+#KONTO 8410 "Interest Expenses"
+#KTYP 8410 U
+#KONTO 8910 "Income Tax"
+#KTYP 8910 U

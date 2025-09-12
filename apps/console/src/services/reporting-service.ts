@@ -4,7 +4,6 @@ import {
   AccountType, 
   getAccountsByType, 
   getAccountByNumber,
-  SWEDISH_CHART_OF_ACCOUNTS,
   ChartOfAccount 
 } from '@accounting/model';
 
@@ -73,7 +72,9 @@ export class ReportingService {
     // Group expenses by account number
     const expensesByAccount = new Map<number, number>();
     for (const expense of expenses) {
-      const accountNumber = expense.account_number || 6590; // Default to "Other costs"
+      // Use Other External Costs as fallback if no account number provided
+      const fallbackAccount = getAccountByNumber(6590); // Other External Costs
+      const accountNumber = expense.account_number || (fallbackAccount?.account_number ?? 6590);
       const currentAmount = expensesByAccount.get(accountNumber) || 0;
       expensesByAccount.set(accountNumber, currentAmount + expense.sek_amount);
     }
@@ -106,7 +107,9 @@ export class ReportingService {
       // Group income by account number
       const revenueByAccount = new Map<number, number>();
       for (const income of incomes) {
-        const accountNumber = income.account_number || 3001; // Default to "Sales goods Sweden"
+        // Use Sales of Goods - Sweden as fallback if no account number provided
+        const fallbackAccount = getAccountByNumber(3001); // Sales of Goods - Sweden
+        const accountNumber = income.account_number || (fallbackAccount?.account_number ?? 3001);
         const currentAmount = revenueByAccount.get(accountNumber) || 0;
         revenueByAccount.set(accountNumber, currentAmount + income.sek_amount);
       }
@@ -146,7 +149,8 @@ export class ReportingService {
 
     // Process expenses (debits)
     for (const expense of expenses) {
-      const accountNumber = expense.account_number || 6590;
+      const fallbackAccount = getAccountByNumber(6590); // Other External Costs
+      const accountNumber = expense.account_number || (fallbackAccount?.account_number ?? 6590);
       if (!accountBalances.has(accountNumber)) {
         accountBalances.set(accountNumber, { debit: 0, credit: 0 });
       }
@@ -158,7 +162,8 @@ export class ReportingService {
       const incomes = this.incomeService.getIncomesByDateRange(startOfYear, date);
       
       for (const income of incomes) {
-        const accountNumber = income.account_number || 3001;
+        const fallbackAccount = getAccountByNumber(3001); // Sales of Goods - Sweden
+        const accountNumber = income.account_number || (fallbackAccount?.account_number ?? 3001);
         if (!accountBalances.has(accountNumber)) {
           accountBalances.set(accountNumber, { debit: 0, credit: 0 });
         }
@@ -264,7 +269,7 @@ export class ReportingService {
 
   generateAccountList(): string {
     const lines = [
-      'Swedish Chart of Accounts (BAS)',
+      'Chart of Accounts (Swedish BAS)',
       '================================',
       '',
       'Account'.padEnd(8) + 'Name'.padEnd(35) + 'Type',
