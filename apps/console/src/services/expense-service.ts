@@ -1,7 +1,16 @@
-import { BusinessExpense, ExpenseCategory, Currency } from '@accounting/model';
+import { 
+  BusinessExpense, 
+  ExpenseCategory, 
+  Currency,
+  JournalEntryService,
+  journalEntryService,
+  JournalEntry,
+  JournalEntryCreateInput,
+  JournalEntryStatus,
+  LedgerService,
+  ledgerService
+} from '@accounting/model';
 import { calculateVat } from '../utils/vat-calculator.js';
-import fs from 'fs';
-import path from 'path';
 
 export interface CreateExpenseOptions {
   amount: number;
@@ -12,18 +21,23 @@ export interface CreateExpenseOptions {
   business_percentage?: number;
   vat_included?: boolean;
   country?: string;
+  reference?: string;
 }
 
 export class ExpenseService {
-  private expenses: BusinessExpense[] = [];
-  private dataFile: string;
+  private expenses: Map<string, BusinessExpense> = new Map();
+  private journalService: JournalEntryService;
+  private ledgerService: LedgerService;
 
-  constructor() {
-    this.dataFile = path.join(process.cwd(), 'expenses.json');
-    this.loadExpenses();
+  constructor(journalService?: JournalEntryService, ledgerService?: LedgerService) {
+    this.journalService = journalService || journalEntryService;
+    this.ledgerService = ledgerService!; // Must be provided
   }
 
-  createExpense(options: CreateExpenseOptions): BusinessExpense {
+  async createExpense(options: CreateExpenseOptions, userId: string = 'console-user'): Promise<{
+    expense: BusinessExpense;
+    journalEntry: JournalEntry;
+  }> {
     const {
       amount,
       category,
@@ -32,10 +46,11 @@ export class ExpenseService {
       vendor_name,
       business_percentage = 100,
       vat_included = true,
-      country = 'SE'
+      country = 'SE',
+      reference
     } = options;
 
-    // Calculate VAT if needed
+    // Calculate VAT
     let vat_amount = 0;
     let vat_rate = 0;
     let net_amount = amount;
@@ -47,8 +62,12 @@ export class ExpenseService {
       net_amount = vatCalc.net_amount;
     }
 
+    const expense_id = `exp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const account_number = this.getAccountNumber(category);
+
+    // Create the business expense record
     const expense: BusinessExpense = {
-      expense_id: `exp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      expense_id,
       category,
       description,
       amount: net_amount,
@@ -60,37 +79,89 @@ export class ExpenseService {
       vat_amount,
       vat_rate,
       is_recurring: false,
-      account_number: this.getAccountNumber(category),
+      account_number,
       notes: 'Added via console application',
       ...(vendor_name && { vendor_name })
     };
 
-    this.expenses.push(expense);
-    this.saveExpenses();
+    // Create double-entry journal entry
+    const journalInput: JournalEntryCreateInput = {
+      entry_date: expense.expense_date,
+      description: `Expense: ${description}`,
+      reference: reference || expense_id,
+      created_by: userId,
+      lines: []
+    };
 
-    return expense;
+    // Expense account (debit)
+    const expenseLine: any = {
+      account_number: account_number,
+      debit_amount: net_amount,
+      description: description
+    };
+    if (country === 'SE') expenseLine.vat_code = 'SE_25';
+    journalInput.lines.push(expenseLine);
+
+    // VAT receivable (debit) - if VAT applies
+    if (vat_amount > 0) {
+      journalInput.lines.push({
+        account_number: 1650, // Momsfordran (VAT receivable)
+        debit_amount: vat_amount,
+        description: `Input VAT on ${description}`,
+        vat_code: 'INPUT_VAT',
+        vat_amount: vat_amount
+      });
+    }
+
+    // Accounts payable or bank account (credit)
+    const creditAccount = vendor_name ? 2440 : 1930; // Leverantörsskulder or Checkräkningskonto
+    const creditAccountName = vendor_name ? 'Accounts Payable' : 'Bank Account';
+    journalInput.lines.push({
+      account_number: creditAccount,
+      credit_amount: amount, // Full amount including VAT
+      description: `Payment for ${description}${vendor_name ? ` to ${vendor_name}` : ''}`
+    });
+
+    // Create and post the journal entry
+    const journalEntry = await this.journalService.createJournalEntry(journalInput);
+    const postedEntry = await this.journalService.postJournalEntry(journalEntry.journal_id, userId);
+
+    // Post to ledger
+    await this.ledgerService.postJournalEntry(postedEntry, userId);
+
+    // Store the expense
+    this.expenses.set(expense_id, expense);
+
+    return {
+      expense,
+      journalEntry: postedEntry
+    };
   }
 
   getExpenses(): BusinessExpense[] {
-    return [...this.expenses];
+    return Array.from(this.expenses.values());
+  }
+
+  getExpense(expenseId: string): BusinessExpense | undefined {
+    return this.expenses.get(expenseId);
   }
 
   getExpensesByCategory(category: ExpenseCategory): BusinessExpense[] {
-    return this.expenses.filter(expense => expense.category === category);
+    return this.getExpenses().filter(expense => expense.category === category);
   }
 
   getExpensesByDateRange(startDate: Date, endDate: Date): BusinessExpense[] {
-    return this.expenses.filter(expense => 
+    return this.getExpenses().filter(expense => 
       expense.expense_date >= startDate && expense.expense_date <= endDate
     );
   }
 
   getTotalExpenses(): number {
-    return this.expenses.reduce((total, expense) => total + expense.sek_amount, 0);
+    return this.getExpenses().reduce((total, expense) => total + expense.sek_amount, 0);
   }
 
   getTotalVat(): number {
-    return this.expenses.reduce((total, expense) => total + (expense.vat_amount || 0), 0);
+    return this.getExpenses().reduce((total, expense) => total + (expense.vat_amount || 0), 0);
   }
 
   generateMonthlySummary(year: number, month: number): {
@@ -126,26 +197,51 @@ export class ExpenseService {
     };
   }
 
-  private loadExpenses(): void {
-    try {
-      const data = fs.readFileSync(this.dataFile, 'utf-8');
-      const parsed = JSON.parse(data);
-      this.expenses = parsed.map((expense: any) => ({
-        ...expense,
-        expense_date: new Date(expense.expense_date)
-      }));
-    } catch (error) {
-      // File doesn't exist or is invalid, start with empty array
-      this.expenses = [];
-    }
+  /**
+   * Gets all journal entries related to expenses
+   */
+  async getExpenseJournalEntries(): Promise<JournalEntry[]> {
+    const allEntries = await this.journalService.getJournalEntries({
+      status: JournalEntryStatus.POSTED
+    });
+
+    // Filter for expense-related entries
+    return allEntries.filter((entry: any) => 
+      entry.description.toLowerCase().includes('expense') ||
+      entry.lines.some((line: any) => line.account_number >= 6000 && line.account_number <= 8999)
+    );
   }
 
-  private saveExpenses(): void {
-    try {
-      fs.writeFileSync(this.dataFile, JSON.stringify(this.expenses, null, 2));
-    } catch (error) {
-      console.error('Error saving expenses:', error);
+  /**
+   * Reverse an expense by creating a reversing journal entry
+   */
+  async reverseExpense(expenseId: string, reason: string, userId: string = 'console-user'): Promise<JournalEntry> {
+    const expense = this.getExpense(expenseId);
+    if (!expense) {
+      throw new Error(`Expense not found: ${expenseId}`);
     }
+
+    // Find the related journal entry
+    const expenseEntries = await this.getExpenseJournalEntries();
+    const relatedEntry = expenseEntries.find(entry => 
+      entry.reference === expenseId || entry.reference === expense.expense_id
+    );
+
+    if (!relatedEntry) {
+      throw new Error(`No journal entry found for expense: ${expenseId}`);
+    }
+
+    // Create reversing entry
+    const reversingEntry = await this.journalService.reverseJournalEntry(
+      relatedEntry.journal_id,
+      userId,
+      `Expense reversal: ${reason}`
+    );
+
+    // Remove expense from our records
+    this.expenses.delete(expenseId);
+
+    return reversingEntry;
   }
 
   private getAccountNumber(category: ExpenseCategory): number {
@@ -170,5 +266,45 @@ export class ExpenseService {
     };
 
     return accountMappings[category] || 6590; // Default to "Övriga rörelsekostnader"
+  }
+
+  /**
+   * Get validation statistics for all expense journal entries
+   */
+  async getValidationStatistics(): Promise<{
+    totalEntries: number;
+    validEntries: number;
+    invalidEntries: number;
+    totalDebits: number;
+    totalCredits: number;
+    balanceDifference: number;
+  }> {
+    const expenseEntries = await this.getExpenseJournalEntries();
+    let totalDebits = 0;
+    let totalCredits = 0;
+    let validEntries = 0;
+    let invalidEntries = 0;
+
+    for (const entry of expenseEntries) {
+      const validation = await this.journalService.validateJournalEntry(entry);
+      
+      if (validation.is_valid) {
+        validEntries++;
+      } else {
+        invalidEntries++;
+      }
+      
+      totalDebits += validation.total_debits;
+      totalCredits += validation.total_credits;
+    }
+
+    return {
+      totalEntries: expenseEntries.length,
+      validEntries,
+      invalidEntries,
+      totalDebits,
+      totalCredits,
+      balanceDifference: Math.abs(totalDebits - totalCredits)
+    };
   }
 }

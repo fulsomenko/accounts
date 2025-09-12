@@ -34,36 +34,66 @@ export interface QuarterlyVatSummary {
 }
 
 export class VatReportingService {
-  constructor(private expenseService: ExpenseService) {}
+  constructor(private expenseService: ExpenseService, private incomeService?: any) {}
 
-  async generateMonthlyVatReport(year: number, month: number): Promise<VatReport> {
+  generateMonthlyVatReport(year: number, month: number): VatReport {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59, 999);
     
-    const expenses = await this.expenseService.getExpensesByDateRange(startDate, endDate);
+    const expenses = this.expenseService.getExpensesByDateRange(startDate, endDate);
     
-    const transactions: VatReportTransaction[] = expenses
-      .filter(expense => expense.vat_amount && expense.vat_amount > 0)
-      .map(expense => ({
-        date: expense.expense_date,
-        description: expense.description,
-        net_amount: expense.sek_amount,
-        vat_amount: expense.vat_amount || 0,
-        vat_rate: expense.vat_rate || 0,
-        type: 'purchase' as const,
-        jurisdiction: 'SE' as VatJurisdiction // Assuming Swedish purchases for simplicity
-      }));
+    const transactions: VatReportTransaction[] = [];
 
-    const vat_on_purchases = transactions.reduce((sum, t) => sum + t.vat_amount, 0);
-    const total_purchases = transactions.reduce((sum, t) => sum + t.net_amount, 0);
+    // Process purchase transactions (expenses)
+    expenses
+      .filter(expense => expense.vat_amount && expense.vat_amount > 0)
+      .forEach(expense => {
+        transactions.push({
+          date: expense.expense_date,
+          description: expense.description,
+          net_amount: expense.sek_amount - (expense.vat_amount || 0), // Net amount excluding VAT
+          vat_amount: expense.vat_amount || 0,
+          vat_rate: expense.vat_rate || 0,
+          type: 'purchase' as const,
+          jurisdiction: 'SE' as VatJurisdiction
+        });
+      });
+
+    // Process sales transactions (income) if income service is available
+    let sales_transactions: VatReportTransaction[] = [];
+    if (this.incomeService) {
+      const incomes = this.incomeService.getIncomesByDateRange(startDate, endDate);
+      
+      sales_transactions = incomes
+        .filter((income: any) => income.vat_amount && income.vat_amount > 0)
+        .map((income: any) => ({
+          date: income.income_date,
+          description: income.description,
+          net_amount: income.amount, // Net amount excluding VAT
+          vat_amount: income.vat_amount || 0,
+          vat_rate: income.vat_rate || 0,
+          type: 'sale' as const,
+          jurisdiction: 'SE' as VatJurisdiction
+        }));
+        
+      transactions.push(...sales_transactions);
+    }
+
+    const purchase_transactions = transactions.filter(t => t.type === 'purchase');
+    const sale_transactions = transactions.filter(t => t.type === 'sale');
+
+    const vat_on_purchases = purchase_transactions.reduce((sum, t) => sum + t.vat_amount, 0);
+    const total_purchases = purchase_transactions.reduce((sum, t) => sum + t.net_amount, 0);
+    const vat_on_sales = sale_transactions.reduce((sum, t) => sum + t.vat_amount, 0);
+    const total_sales = sale_transactions.reduce((sum, t) => sum + t.net_amount, 0);
 
     return {
       period: `${year}-${month.toString().padStart(2, '0')}`,
-      total_sales: 0, // TODO: Add sales tracking
+      total_sales,
       total_purchases,
-      vat_on_sales: 0, // TODO: Add sales VAT
+      vat_on_sales,
       vat_on_purchases,
-      net_vat_liability: -vat_on_purchases, // Negative because purchases create VAT refund
+      net_vat_liability: vat_on_sales - vat_on_purchases, // VAT owed to tax authority
       transactions
     };
   }
@@ -88,7 +118,7 @@ export class VatReportingService {
     let purchase_vat_deductible = 0;
 
     for (const month of months) {
-      const monthlyReport = await this.generateMonthlyVatReport(year, month);
+      const monthlyReport = this.generateMonthlyVatReport(year, month);
       total_vat_liability += monthlyReport.vat_on_sales;
       purchase_vat_deductible += monthlyReport.vat_on_purchases;
     }
