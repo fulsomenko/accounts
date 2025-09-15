@@ -22,6 +22,43 @@ import { SIEVersion } from '../types/SIEEnums.js';
 import { SIE_VERSION_FEATURES, SIEFormatFeatures } from '../interfaces/SIEFormatter.js';
 
 export class SIE1Formatter extends BaseSIEFormatter {
+  /**
+   * Override format method to include company and balances for SIE Type 1
+   */
+  override format(data: SIEData): string {
+    try {
+      // Validate data first
+      const validation = this.validate(data);
+      if (!validation.isValid) {
+        throw new Error(`Cannot format invalid data: ${validation.errors.length} errors`);
+      }
+
+      const sections: string[] = [];
+      
+      // Header section (always required)
+      sections.push(this.formatHeader(data));
+      
+      // Company information (required for SIE Type 1)
+      sections.push(this.formatCompany(data));
+      
+      // Accounts section (always required)
+      sections.push(this.formatAccounts(data.accounts));
+      
+      // Balances section (important for SIE Type 1)
+      const balances = this.formatBalances(data);
+      if (balances) {
+        sections.push(balances);
+      }
+      
+      // Combine sections
+      return this.combineContent(sections);
+      
+    } catch (error) {
+      throw new Error(
+        `SIE Type 1 formatting failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
   
   /**
    * Get SIE version supported by this formatter
@@ -75,55 +112,42 @@ export class SIE1Formatter extends BaseSIEFormatter {
     return lines.join('\n');
   }
 
-
   /**
-   * Format accounts section with balance information
-   * Type 1 focuses on account structure and balances
+   * Format company information for SIE Type 1
    */
-  private formatAccountsWithBalances(accounts: SIEAccount[]): string[] {
+  formatCompany(data: SIEData): string {
     const lines: string[] = [];
+    const company = data.companyInfo;
     
-    for (const account of accounts) {
-      // Account definition
-      lines.push(this.formatLine('KONTO', account.number, account.name));
-      
-      // Account type
-      lines.push(this.formatLine('KTYP', account.number, account.type));
-      
-      // SRU code if available (important for tax reporting)
-      if (account.sru) {
-        lines.push(this.formatLine('SRU', account.number, account.sru));
-      }
-      
-      // Unit if specified
-      if (account.unit) {
-        lines.push(this.formatLine('ENHET', account.number, account.unit));
-      }
+    lines.push(`#ORGNR ${company.organizationNumber}`);
+    lines.push(`#FNAMN "${company.name}"`);
+    
+    if (company.address && company.address.postalCode && company.address.city && company.address.phone) {
+      lines.push(`#ADRESS "${company.address.street}" "${company.address.postalCode}" "${company.address.city}" "${company.address.phone}"`);
     }
     
-    return lines;
+    return lines.join('\n');
   }
 
   /**
-   * Format opening and closing balances
-   * Essential for Type 1 annual report data
+   * Format account balances for SIE Type 1
    */
-  private formatBalances(accounts: SIEAccount[]): string[] {
+  formatBalances(data: SIEData): string {
     const lines: string[] = [];
     
-    for (const account of accounts) {
+    for (const account of data.accounts) {
       // Opening balance (IB = Ingående Balans)
       if (account.openingBalance !== undefined && account.openingBalance !== 0) {
-        lines.push(this.formatLine('IB', 0, account.number, this.formatAmount(account.openingBalance)));
+        lines.push(`#IB 0 ${account.number} ${this.formatAmount(account.openingBalance)}`);
       }
       
       // Closing balance (UB = Utgående Balans)  
       if (account.closingBalance !== undefined && account.closingBalance !== 0) {
-        lines.push(this.formatLine('UB', 0, account.number, this.formatAmount(account.closingBalance)));
+        lines.push(`#UB 0 ${account.number} ${this.formatAmount(account.closingBalance)}`);
       }
     }
     
-    return lines;
+    return lines.join('\n');
   }
 
   /**

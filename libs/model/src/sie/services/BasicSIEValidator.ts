@@ -316,7 +316,9 @@ export class BasicSIEValidator implements SIEValidator, SIESchemaValidator, SIEB
       const sum = voucher.transactions.reduce((total, trans) => total + trans.amount, 0);
       
       // Check if voucher balances to zero (within 0.01 tolerance for rounding)
-      if (Math.abs(sum) > 0.01) {
+      // Round to avoid floating point precision issues
+      const roundedSum = Math.round(sum * 100) / 100;
+      if (Math.abs(roundedSum) > 0.01) {
         errors.push({
           code: 'UNBALANCED_VOUCHER',
           message: `Voucher ${voucher.series}-${voucher.number} is unbalanced by ${sum.toFixed(2)}`,
