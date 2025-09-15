@@ -135,6 +135,13 @@ export class SIE4Formatter extends BaseSIEFormatter {
   }
 
   /**
+   * Format transactions in SIE4 format (alias for formatVouchers)
+   */
+  formatTransactions(data: SIEData): string {
+    return this.formatVouchers(data.vouchers);
+  }
+
+  /**
    * Format vouchers (journal entries) section
    */
   formatVouchers(vouchers: SIEVoucher[]): string {

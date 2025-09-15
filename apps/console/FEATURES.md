@@ -120,3 +120,4 @@ Can we now update /home/max/memes/accounting/apps/console/FEATURES.md to include
 The sie export function shouldnt use the sie template data. it should use the data from the current company
 
 it should be possible to cancel selection / choice
+

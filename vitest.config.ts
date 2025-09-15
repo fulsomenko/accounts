@@ -5,6 +5,10 @@ export default defineConfig({
     projects: [
       'apps/*',
       'libs/*',
-    ]
+    ],
+    coverage: {
+      provider: 'istanbul',
+      reportsDirectory: 'coverage',
+    },
   },
 })

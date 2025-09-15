@@ -183,4 +183,81 @@ describe('JournalEntryService', () => {
     expect(validation.balance_difference).toBe(0);
     expect(validation.errors).toHaveLength(0);
   });
+
+  it('should handle journal entry updates', async () => {
+    const entry = await service.createJournalEntry({
+      entry_date: new Date('2024-01-15'),
+      description: 'Original',
+      reference: 'REF-001',
+      created_by: 'test-user',
+      lines: [
+        { account_number: 1510, debit_amount: 1000, description: 'Original debit' },
+        { account_number: 3001, credit_amount: 1000, description: 'Original credit' }
+      ]
+    });
+
+    const updated = await service.updateJournalEntry({
+      journal_id: entry.journal_id,
+      description: 'Updated',
+      reference: 'REF-002',
+      modified_by: 'modifier',
+      lines: [
+        { account_number: 1510, debit_amount: 1500, description: 'Updated debit' },
+        { account_number: 3001, credit_amount: 1500, description: 'Updated credit' }
+      ]
+    });
+
+    expect(updated.description).toBe('Updated');
+    expect(updated.reference).toBe('REF-002');
+    expect(updated.modified_by).toBe('modifier');
+    expect(updated.total_amount).toBe(1500);
+  });
+
+  it('should reverse journal entries', async () => {
+    const original = await service.createJournalEntry({
+      entry_date: new Date('2024-01-15'),
+      description: 'Original transaction',
+      reference: 'INV-001',
+      created_by: 'test-user',
+      lines: [
+        { account_number: 1510, debit_amount: 1000, description: 'Asset increase' },
+        { account_number: 3001, credit_amount: 1000, description: 'Revenue' }
+      ]
+    });
+
+    const posted = await service.postJournalEntry(original.journal_id, 'test-user');
+    const reversal = await service.reverseJournalEntry(posted.journal_id, 'reverser', 'Refund');
+
+    expect(reversal.description).toContain('REVERSAL:');
+    expect(reversal.status).toBe(JournalEntryStatus.POSTED);
+    expect(reversal.lines).toHaveLength(2);
+    
+    const [firstLine, secondLine] = reversal.lines;
+    expect(firstLine).toBeDefined();
+    expect(secondLine).toBeDefined();
+    expect(firstLine?.credit_amount).toBe(1000);
+    expect(secondLine?.debit_amount).toBe(1000);
+  });
+
+  it('should get statistics', async () => {
+    const stats = await service.getStatistics();
+    expect(stats.totalEntries).toBeGreaterThanOrEqual(0);
+    expect(stats.totalAmount).toBeGreaterThanOrEqual(0);
+  });
+
+  it('should filter journal entries', async () => {
+    const entry = await service.createJournalEntry({
+      entry_date: new Date('2024-01-15'),
+      description: 'Filter test',
+      created_by: 'filter-user',
+      lines: [
+        { account_number: 1510, debit_amount: 500, description: 'Test' },
+        { account_number: 3001, credit_amount: 500, description: 'Test' }
+      ]
+    });
+
+    const filtered = await service.getJournalEntries({ createdBy: 'filter-user' });
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.some(e => e.created_by === 'filter-user')).toBe(true);
+  });
 });
