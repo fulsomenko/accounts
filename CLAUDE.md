@@ -4,39 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Structure
 
-This is a monorepo for a curling game built with:
-- **Client**: Preact + Vite frontend with WebGL rendering using `@a-lib/gl` and `@a-lib/ui`
-- **Server**: Express.js backend with Socket.IO support
-- **Model**: Shared game logic and abstractions
-
 The project uses:
 - **pnpm** for package management with workspaces
 - **Turbo** for build orchestration
 - **TypeScript** throughout
 - **Vitest** for testing
 - **Nix** for development environment (flake.nix, shell.nix, *.nix files)
-
-## Common Commands
-
-### Development
-- `pnpm dev` - Start all development servers (uses Turbo)
-- `pnpm -F @curling/client dev` - Start only client dev server (http://localhost:5173)
-- `pnpm -F @curling/server dev` - Start only server dev server (port 3000)
-
-### Building
-- `pnpm -F @curling/client build` - Build client for production
-- `pnpm -F @curling/server build` - Build server (TypeScript compilation)
-- `pnpm -F @curling/model build` - Build shared model library
-
-### Type Checking
-- `pnpm -F @curling/client check-types` - Check TypeScript in client
-- `pnpm -F @curling/server lint` - Lint and type check server
-
-### Testing
-- `pnpm test` - Run all tests (root level Vitest)
-- `pnpm -F @curling/model test` - Run model tests
-- `pnpm test:ui` - Run tests with UI
-- `pnpm test:coverage` - Run tests with coverage
 
 ## Development Environment
 
