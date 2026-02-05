@@ -9,6 +9,7 @@ import { IncomeService } from './services/income-service.js';
 import { VatReportingService } from './services/vat-reporting.js';
 import { ReportingService } from './services/reporting-service.js';
 import { InteractiveService } from './services/interactive-service.js';
+import { PersistentAccountingService } from './services/PersistentAccountingService.js';
 import { LedgerService, JournalEntryService, SIEServiceFactory, SIEVersion, SIEEncoding, AccountingServiceFactory } from '@accounting/model';
 import { Database, MigrationRunner, StorageProviderFactory, type StorageProvider } from '@accounting/db';
 
@@ -27,6 +28,7 @@ class AccountingConsole {
   private journalService!: JournalEntryService;
   private storageProvider?: StorageProvider;
   private storageMode: StorageMode = 'memory';
+  private persistentService?: PersistentAccountingService;
 
   /**
    * Initialize the accounting console with appropriate storage
@@ -82,11 +84,15 @@ class AccountingConsole {
     // Create storage provider
     this.storageProvider = await StorageProviderFactory.createPostgres(config);
 
-    // For now, services still use internal storage
-    // In future refactor, they would use repositories from storageProvider
-    const services = AccountingServiceFactory.createConnected();
-    this.ledgerService = services.ledgerService;
-    this.journalService = services.journalService;
+    // Create PersistentAccountingService adapter that combines model + repositories
+    this.persistentService = new PersistentAccountingService(this.storageProvider);
+    await this.persistentService.initialize();
+
+    // Get underlying services for backward compatibility with existing code
+    this.ledgerService = this.persistentService.getLedgerService();
+    this.journalService = this.persistentService.getJournalService();
+
+    // Create dependent services
     this.expenseService = new ExpenseService(this.journalService, this.ledgerService);
     this.incomeService = new IncomeService(this.journalService, this.ledgerService);
     this.vatReportingService = new VatReportingService(this.expenseService, this.incomeService);
@@ -663,8 +669,15 @@ class AccountingConsole {
           created_by: 'console-user'
         };
 
-        const journalEntry = await this.journalService.createJournalEntry(journalInput);
-        
+        let journalEntry;
+        if (this.persistentService) {
+          // Use persistent service for database storage
+          journalEntry = await this.persistentService.createJournalEntry(journalInput);
+        } else {
+          // Fallback to in-memory only
+          journalEntry = await this.journalService.createJournalEntry(journalInput);
+        }
+
         console.log('✅ Journal entry created from JSON!');
         console.log(`   Voucher: ${journalEntry.voucher_number}`);
         console.log(`   Description: ${journalEntry.description}`);
@@ -747,7 +760,7 @@ class AccountingConsole {
     try {
       const entries = await this.journalService.getJournalEntries({});
       const entry = entries.find(e => e.voucher_number === entryId || e.journal_id === entryId);
-      
+
       if (!entry) {
         console.log(`Journal entry not found: ${entryId}`);
         return;
@@ -758,9 +771,16 @@ class AccountingConsole {
         return;
       }
 
-      const postedEntry = await this.journalService.postJournalEntry(entry.journal_id, 'console-user');
-      await this.ledgerService.postJournalEntry(postedEntry, 'console-user');
-      
+      let postedEntry;
+      if (this.persistentService) {
+        // Use persistent service for database storage
+        postedEntry = await this.persistentService.postJournalEntry(entry.journal_id, 'console-user');
+      } else {
+        // Fallback to in-memory only
+        postedEntry = await this.journalService.postJournalEntry(entry.journal_id, 'console-user');
+        await this.ledgerService.postJournalEntry(postedEntry, 'console-user');
+      }
+
       console.log('✅ Journal entry posted successfully!');
       console.log(`   ${postedEntry.voucher_number} - ${postedEntry.description}`);
       console.log(`   Amount: ${postedEntry.total_amount.toFixed(2)} SEK`);
@@ -798,9 +818,16 @@ class AccountingConsole {
         return;
       }
 
-      const reversalEntry = await this.journalService.reverseJournalEntry(entry.journal_id, 'console-user', reason);
-      await this.ledgerService.postJournalEntry(reversalEntry, 'console-user');
-      
+      let reversalEntry;
+      if (this.persistentService) {
+        // Use persistent service for database storage
+        reversalEntry = await this.persistentService.reverseJournalEntry(entry.journal_id, 'console-user', reason);
+      } else {
+        // Fallback to in-memory only
+        reversalEntry = await this.journalService.reverseJournalEntry(entry.journal_id, 'console-user', reason);
+        await this.ledgerService.postJournalEntry(reversalEntry, 'console-user');
+      }
+
       console.log('✅ Journal entry reversed successfully!');
       console.log(`   Original: ${entry.voucher_number} (marked as reversed)`);
       console.log(`   Reversal: ${reversalEntry.voucher_number}`);
