@@ -11,3 +11,6 @@ export { LedgerService, ledgerService } from './services/ledger-service.js';
 
 // SIE Export System
 export * from './services/sie-export-service.js';
+
+// Factories
+export * from './factories/index.js';
