@@ -10,6 +10,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@accounting/db": "workspace:*",
     "@accounting/model": "workspace:*",
     "readline": "*",
     "uuid": "^10.0.0"

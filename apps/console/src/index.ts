@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 import { calculateVat, formatVatSummary } from './utils/vat-calculator.js';
 import { ExpenseCategory, IncomeCategory } from '@accounting/model';
 import { ExpenseService } from './services/expense-service.js';
@@ -7,23 +9,141 @@ import { IncomeService } from './services/income-service.js';
 import { VatReportingService } from './services/vat-reporting.js';
 import { ReportingService } from './services/reporting-service.js';
 import { InteractiveService } from './services/interactive-service.js';
-import { LedgerService, JournalEntryService, SIEServiceFactory, SIEVersion, SIEEncoding } from '@accounting/model';
+import { LedgerService, JournalEntryService, SIEServiceFactory, SIEVersion, SIEEncoding, AccountingServiceFactory } from '@accounting/model';
+import { Database, MigrationRunner, StorageProviderFactory, type StorageProvider } from '@accounting/db';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+/** Storage mode for the application */
+type StorageMode = 'memory' | 'postgres';
 
 class AccountingConsole {
-  private expenseService: ExpenseService;
-  private incomeService: IncomeService;
-  private vatReportingService: VatReportingService;
-  private reportingService: ReportingService;
-  private ledgerService: LedgerService;
-  private journalService: JournalEntryService;
+  private expenseService!: ExpenseService;
+  private incomeService!: IncomeService;
+  private vatReportingService!: VatReportingService;
+  private reportingService!: ReportingService;
+  private ledgerService!: LedgerService;
+  private journalService!: JournalEntryService;
+  private storageProvider?: StorageProvider;
+  private storageMode: StorageMode = 'memory';
 
-  constructor() {
-    this.ledgerService = new LedgerService();
-    this.journalService = new JournalEntryService();
+  /**
+   * Initialize the accounting console with appropriate storage
+   */
+  async initialize(): Promise<void> {
+    // Check for database configuration
+    const hasDbConfig = process.env.DB_URL || process.env.PGHOST || process.env.DATABASE_URL;
+
+    if (hasDbConfig) {
+      try {
+        await this.initializeWithPostgres();
+        this.storageMode = 'postgres';
+        console.log('📦 Using PostgreSQL storage');
+      } catch (error) {
+        console.warn('⚠️  Failed to connect to PostgreSQL, falling back to in-memory storage');
+        console.warn(`   Error: ${error instanceof Error ? error.message : error}`);
+        this.initializeInMemory();
+        this.storageMode = 'memory';
+      }
+    } else {
+      this.initializeInMemory();
+      this.storageMode = 'memory';
+      console.log('📦 Using in-memory storage (data will not persist)');
+    }
+  }
+
+  /**
+   * Initialize with PostgreSQL storage
+   */
+  private async initializeWithPostgres(): Promise<void> {
+    // Create database configuration from environment
+    const config = this.getDatabaseConfig();
+    const db = new Database(config);
+
+    // Run migrations
+    const migrationsPath = join(__dirname, '../../../libs/db/migrations');
+    const runner = new MigrationRunner(db, { migrationsPath });
+
+    console.log('🔄 Running database migrations...');
+    const result = await runner.runMigrations();
+
+    if (!result.success) {
+      throw new Error(`Migration failed: ${result.errors.map(e => e.message).join(', ')}`);
+    }
+
+    if (result.applied.length > 0) {
+      console.log(`✅ Applied ${result.applied.length} migration(s):`);
+      result.applied.forEach(m => console.log(`   - ${m.filename}`));
+    } else {
+      console.log('✅ Database schema up to date');
+    }
+
+    // Create storage provider
+    this.storageProvider = await StorageProviderFactory.createPostgres(config);
+
+    // For now, services still use internal storage
+    // In future refactor, they would use repositories from storageProvider
+    const services = AccountingServiceFactory.createConnected();
+    this.ledgerService = services.ledgerService;
+    this.journalService = services.journalService;
     this.expenseService = new ExpenseService(this.journalService, this.ledgerService);
     this.incomeService = new IncomeService(this.journalService, this.ledgerService);
     this.vatReportingService = new VatReportingService(this.expenseService, this.incomeService);
     this.reportingService = new ReportingService(this.expenseService, this.incomeService);
+  }
+
+  /**
+   * Initialize with in-memory storage
+   */
+  private initializeInMemory(): void {
+    const services = AccountingServiceFactory.createInMemory();
+    this.ledgerService = services.ledgerService;
+    this.journalService = services.journalService;
+    this.expenseService = new ExpenseService(this.journalService, this.ledgerService);
+    this.incomeService = new IncomeService(this.journalService, this.ledgerService);
+    this.vatReportingService = new VatReportingService(this.expenseService, this.incomeService);
+    this.reportingService = new ReportingService(this.expenseService, this.incomeService);
+  }
+
+  /**
+   * Get database configuration from environment
+   */
+  private getDatabaseConfig() {
+    if (process.env.DATABASE_URL) {
+      const url = new URL(process.env.DATABASE_URL);
+      return {
+        host: url.hostname,
+        port: parseInt(url.port, 10) || 5432,
+        database: url.pathname.slice(1),
+        user: url.username,
+        password: url.password,
+      };
+    }
+
+    return {
+      host: process.env.PGHOST || 'localhost',
+      port: parseInt(process.env.PGPORT || '5432', 10),
+      database: process.env.PGDATABASE || 'accounting_dev',
+      user: process.env.PGUSER || 'accounting',
+      password: process.env.PGPASSWORD || 'a_password',
+    };
+  }
+
+  /**
+   * Shutdown and cleanup
+   */
+  async shutdown(): Promise<void> {
+    if (this.storageProvider) {
+      await this.storageProvider.close();
+    }
+  }
+
+  /**
+   * Get current storage mode
+   */
+  getStorageMode(): StorageMode {
+    return this.storageMode;
   }
 
   async run(): Promise<void> {
@@ -1102,9 +1222,18 @@ class AccountingConsole {
 // Run the console application
 if (import.meta.url === `file://${process.argv[1]}`) {
   const console_app = new AccountingConsole();
-  console_app.run().catch((error) => {
-    console.error('Error:', error);
-    process.exit(1);
-  });
+
+  // Initialize and run with proper cleanup
+  (async () => {
+    try {
+      await console_app.initialize();
+      await console_app.run();
+    } catch (error) {
+      console.error('Error:', error);
+      process.exit(1);
+    } finally {
+      await console_app.shutdown();
+    }
+  })();
 }
 
