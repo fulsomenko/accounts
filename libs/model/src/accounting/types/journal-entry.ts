@@ -1,45 +1,54 @@
-// Double-entry bookkeeping journal entry system
+/**
+ * Journal Entry Types
+ * Double-entry bookkeeping journal entry system
+ */
+
+// Re-export JournalEntryStatus from @accounting/types
+export { JournalEntryStatus } from '@accounting/types';
+
+/**
+ * Journal Entry - Core double-entry bookkeeping record
+ */
 export interface JournalEntry {
   journal_id: string;
-  voucher_number: string;          // Unique voucher reference
-  entry_date: Date;                // Transaction date
-  description: string;             // Transaction description
-  reference?: string;              // External reference (invoice, receipt, etc.)
-  created_by: string;              // User who created the entry
+  voucher_number: string;
+  entry_date: Date;
+  description: string;
+  reference?: string;
+  created_by: string;
   created_at: Date;
-  modified_by?: string;            // User who last modified
+  modified_by?: string;
   modified_at?: Date;
-  is_reversed?: boolean;           // If this entry was reversed
-  reversed_by?: string;            // Reference to reversing entry
-  status: JournalEntryStatus;
-  lines: JournalEntryLine[];       // Individual debit/credit lines
-  total_amount: number;            // Control total (sum of all debits or credits)
+  is_reversed?: boolean;
+  reversed_by?: string;
+  status: import('@accounting/types').JournalEntryStatus;
+  lines: JournalEntryLine[];
+  total_amount: number;
 }
 
+/**
+ * Journal Entry Line - Individual debit/credit line
+ */
 export interface JournalEntryLine {
   line_id: string;
-  journal_id: string;              // Reference to parent journal entry
-  account_number: number;          // BAS account number
-  account_name: string;            // Account name for reference
-  debit_amount: number;            // Debit amount (0 if credit)
-  credit_amount: number;           // Credit amount (0 if debit)
-  description: string;             // Line-specific description
-  cost_center?: string;            // Cost center allocation
-  project_code?: string;           // Project tracking
-  vat_code?: string;               // VAT treatment code
-  vat_amount?: number;             // VAT portion of amount
-  currency: string;                // Currency code
-  exchange_rate?: number;          // Exchange rate if not SEK
-  line_order: number;              // Display order
+  journal_id: string;
+  account_number: number;
+  account_name: string;
+  debit_amount: number;
+  credit_amount: number;
+  description: string;
+  cost_center?: string;
+  project_code?: string;
+  vat_code?: string;
+  vat_amount?: number;
+  currency: string;
+  exchange_rate?: number;
+  line_order: number;
 }
 
-export enum JournalEntryStatus {
-  DRAFT = 'draft',                 // Being prepared
-  PENDING = 'pending',             // Awaiting approval
-  POSTED = 'posted',               // Posted to ledger
-  REVERSED = 'reversed'            // Reversed/cancelled
-}
-
+/**
+ * Journal Entry Create Input
+ */
 export interface JournalEntryCreateInput {
   entry_date: Date;
   description: string;
@@ -48,10 +57,13 @@ export interface JournalEntryCreateInput {
   created_by: string;
 }
 
+/**
+ * Journal Entry Line Input
+ */
 export interface JournalEntryLineInput {
   account_number: number;
-  debit_amount?: number;           // Must provide either debit OR credit
-  credit_amount?: number;          // Must provide either debit OR credit
+  debit_amount?: number;
+  credit_amount?: number;
   description: string;
   cost_center?: string;
   project_code?: string;
@@ -61,6 +73,9 @@ export interface JournalEntryLineInput {
   exchange_rate?: number;
 }
 
+/**
+ * Journal Entry Update Input
+ */
 export interface JournalEntryUpdateInput {
   journal_id: string;
   description?: string;
@@ -69,23 +84,31 @@ export interface JournalEntryUpdateInput {
   modified_by: string;
 }
 
-// Validation result for journal entries
+/**
+ * Validation result for journal entries
+ */
 export interface JournalEntryValidationResult {
   is_valid: boolean;
   errors: JournalEntryValidationError[];
   warnings: JournalEntryValidationWarning[];
   total_debits: number;
   total_credits: number;
-  balance_difference: number;      // Should be 0 for valid entries
+  balance_difference: number;
 }
 
+/**
+ * Validation error types
+ */
 export interface JournalEntryValidationError {
   type: 'UNBALANCED' | 'INVALID_ACCOUNT' | 'MISSING_AMOUNT' | 'INVALID_DATE' | 'DUPLICATE_VOUCHER';
   message: string;
-  line_id?: string;                // If error relates to specific line
+  line_id?: string;
   account_number?: number;
 }
 
+/**
+ * Validation warning types
+ */
 export interface JournalEntryValidationWarning {
   type: 'UNUSUAL_AMOUNT' | 'FUTURE_DATE' | 'WEEKEND_DATE' | 'MISSING_REFERENCE';
   message: string;

@@ -1,6 +1,6 @@
-export enum Currency {
-  SEK = 'SEK',
-  USD = 'USD', 
-  EUR = 'EUR',
-  GBP = 'GBP'
-}
+/**
+ * Currency Types
+ * Re-exports from @accounting/types for backwards compatibility
+ */
+
+export { Currency } from '@accounting/types';

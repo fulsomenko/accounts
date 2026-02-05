@@ -1,98 +1,25 @@
 /**
  * SIE Format Enums and Constants
- * Swedish Standard Import Export format definitions
+ * Re-exports from @accounting/types for backwards compatibility
  */
 
-/**
- * SIE Format Versions
- * Type 1: Annual report data (balances only)
- * Type 2: Periodic data (transactions + balances)
- * Type 3: Object data (dimensions/cost centers)
- * Type 4: Transaction data (complete detail)
- * Type 5: XML format (modern structure)
- */
-export enum SIEVersion {
-  TYPE_1 = 1,
-  TYPE_2 = 2,
-  TYPE_3 = 3,
-  TYPE_4 = 4,
-  TYPE_5 = 5
-}
+// Re-export all SIE types from @accounting/types
+export {
+  SIEVersion,
+  SIEEncoding,
+  SIEAccountType,
+  SIEFlag,
+  ChartType,
+  VOUCHER_SERIES,
+} from '@accounting/types';
 
-/**
- * SIE File Encoding Options
- * PC8: IBM Code Page 437 (most common)
- * ANSI: Windows-1252
- * UTF8: UTF-8 (recommended for modern systems)
- * MAC: Mac Roman (legacy)
- */
-export enum SIEEncoding {
-  PC8 = 'PC8',
-  ANSI = 'ANSI', 
-  UTF8 = 'UTF8',
-  MAC = 'MAC'
-}
+export type { VoucherSeries } from '@accounting/types';
 
-/**
- * Swedish Account Types (BAS)
- * T: Tillgång (Asset)
- * S: Skuld (Liability)
- * K: Kapital (Equity)
- * I: Intäkt (Revenue)
- * U: Utgift (Expense)
- */
-export enum AccountType {
-  ASSET = 'T',
-  LIABILITY = 'S',
-  EQUITY = 'K', 
-  REVENUE = 'I',
-  EXPENSE = 'U'
-}
+// Legacy alias: AccountType -> SIEAccountType
+// This maintains backwards compatibility for existing code that imports AccountType from this file
+// New code should use SIEAccountType to avoid confusion with AccountType in accounting/enums.ts
+export { SIEAccountType as AccountType } from '@accounting/types';
 
-/**
- * SIE Format Flags
- * 0: No special handling
- * 1: Contains encrypted data
- */
-export enum SIEFlag {
-  NORMAL = 0,
-  ENCRYPTED = 1
-}
-
-/**
- * Swedish Currency Codes
- */
-export enum SIECurrency {
-  SEK = 'SEK',
-  EUR = 'EUR',
-  USD = 'USD',
-  NOK = 'NOK',
-  DKK = 'DKK'
-}
-
-/**
- * Chart of Accounts Type (Swedish BAS)
- */
-export enum ChartType {
-  BAS95 = 'BAS95',
-  BAS96 = 'BAS96', 
-  BAS97 = 'BAS97',
-  EUBAS97 = 'EUBAS97',
-  BAS2007 = 'BAS2007'
-}
-
-/**
- * Voucher Series (Common Swedish patterns)
- */
-export const VOUCHER_SERIES = {
-  MANUAL: 'A',      // Manual entries
-  SALES: 'F',       // Sales invoices
-  PURCHASE: 'K',    // Purchase invoices
-  BANK: 'B',        // Bank transactions
-  CASH: 'KA',       // Cash transactions
-  WAGES: 'L',       // Payroll
-  OPENING: 'IB',    // Opening balances
-  CLOSING: 'UB'     // Closing balances
-} as const;
-
-export type VoucherSeries = typeof VOUCHER_SERIES[keyof typeof VOUCHER_SERIES];
+// SIECurrency is now part of Currency enum in @accounting/types
+// Re-export Currency as SIECurrency for backwards compatibility
+export { Currency as SIECurrency } from '@accounting/types';

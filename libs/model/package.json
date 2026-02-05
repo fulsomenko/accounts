@@ -15,6 +15,9 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
+  "dependencies": {
+    "@accounting/types": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "^5.3.3",
     "vitest": "^3.2.4"
