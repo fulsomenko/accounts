@@ -1,7 +1,7 @@
-import { 
-  IncomeEntry, 
-  IncomeCreateInput, 
-  IncomeUpdateInput, 
+import {
+  IncomeEntry,
+  IncomeCreateInput,
+  IncomeUpdateInput,
   IncomeSummary,
   IncomeCategory,
   getAccountForIncomeCategory,
@@ -12,7 +12,10 @@ import {
   JournalEntryCreateInput,
   JournalEntryStatus,
   LedgerService,
-  ledgerService
+  ledgerService,
+  ImmutabilityViolationError,
+  RetentionPolicyService,
+  retentionPolicyService
 } from '@accounting/model';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -105,6 +108,9 @@ export class IncomeService {
     // Post to ledger
     await this.ledgerService.postJournalEntry(postedEntry, userId);
 
+    // Store the journal entry ID for immutability tracking
+    income.journal_entry_id = postedEntry.journal_id;
+
     // Store the income
     this.incomes.set(income_id, income);
 
@@ -149,21 +155,118 @@ export class IncomeService {
     return updated;
   }
 
+  /**
+   * @deprecated Use archiveIncome() instead. Hard deletion violates Swedish accounting
+   * immutability requirements (Bokföringslagen 7 kap. 7 §).
+   *
+   * This method will throw ImmutabilityViolationError for posted incomes.
+   * Unposted incomes (without journal entries) can still be deleted.
+   */
   async deleteIncome(incomeId: string): Promise<boolean> {
-    if (!this.incomes.has(incomeId)) {
+    const income = this.incomes.get(incomeId);
+    if (!income) {
       return false;
     }
 
+    // Check if income has a posted journal entry - immutable record
+    if (income.journal_entry_id) {
+      throw new ImmutabilityViolationError(
+        'income',
+        incomeId,
+        'Income has posted journal entry and cannot be deleted. Use archiveIncome() or reverseIncome() instead.',
+        { journalEntryId: income.journal_entry_id }
+      );
+    }
+
+    // Allow deletion of unposted incomes
     this.incomes.delete(incomeId);
     return true;
   }
 
-  getIncome(incomeId: string): IncomeEntry | null {
-    return this.incomes.get(incomeId) || null;
+  /**
+   * Archive an income entry (soft delete)
+   * This is the compliant way to "remove" income records while maintaining
+   * the audit trail per Swedish accounting requirements.
+   */
+  async archiveIncome(incomeId: string, userId: string = 'console-user'): Promise<IncomeEntry | null> {
+    const income = this.incomes.get(incomeId);
+    if (!income) {
+      return null;
+    }
+
+    // Update the income with archive status
+    const archivedIncome: IncomeEntry = {
+      ...income,
+      archived: true,
+      archived_at: new Date(),
+      archived_by: userId,
+      updated_at: new Date()
+    };
+
+    this.incomes.set(incomeId, archivedIncome);
+    return archivedIncome;
   }
 
-  getIncomes(): IncomeEntry[] {
-    return Array.from(this.incomes.values());
+  /**
+   * Restore an archived income entry
+   */
+  async restoreIncome(incomeId: string, userId: string = 'console-user'): Promise<IncomeEntry | null> {
+    const income = this.incomes.get(incomeId);
+    if (!income || !income.archived) {
+      return null;
+    }
+
+    // Create a new object without the archived fields
+    const restoredIncome: IncomeEntry = {
+      income_id: income.income_id,
+      amount: income.amount,
+      sek_amount: income.sek_amount,
+      category: income.category,
+      description: income.description,
+      account_number: income.account_number,
+      income_date: income.income_date,
+      currency: income.currency,
+      created_at: income.created_at,
+      updated_at: new Date()
+    };
+
+    // Copy optional properties if they exist
+    if (income.vat_amount !== undefined) restoredIncome.vat_amount = income.vat_amount;
+    if (income.vat_rate !== undefined) restoredIncome.vat_rate = income.vat_rate;
+    if (income.exchange_rate !== undefined) restoredIncome.exchange_rate = income.exchange_rate;
+    if (income.customer_id) restoredIncome.customer_id = income.customer_id;
+    if (income.invoice_number) restoredIncome.invoice_number = income.invoice_number;
+    if (income.payment_date) restoredIncome.payment_date = income.payment_date;
+    if (income.payment_method) restoredIncome.payment_method = income.payment_method;
+    if (income.notes) restoredIncome.notes = income.notes;
+    if (income.journal_entry_id) restoredIncome.journal_entry_id = income.journal_entry_id;
+
+    this.incomes.set(incomeId, restoredIncome);
+    return restoredIncome;
+  }
+
+  getIncome(incomeId: string): IncomeEntry | null {
+    const income = this.incomes.get(incomeId);
+    return income || null;
+  }
+
+  /**
+   * Get all income entries
+   * @param includeArchived - If true, includes archived entries (default: false)
+   */
+  getIncomes(includeArchived: boolean = false): IncomeEntry[] {
+    const allIncomes = Array.from(this.incomes.values());
+    if (includeArchived) {
+      return allIncomes;
+    }
+    return allIncomes.filter(income => !income.archived);
+  }
+
+  /**
+   * Get only archived income entries
+   */
+  getArchivedIncomes(): IncomeEntry[] {
+    return Array.from(this.incomes.values()).filter(income => income.archived === true);
   }
 
   getIncomesByCategory(category: IncomeCategory): IncomeEntry[] {
@@ -171,7 +274,7 @@ export class IncomeService {
   }
 
   getIncomesByDateRange(startDate: Date, endDate: Date): IncomeEntry[] {
-    return this.getIncomes().filter(income => 
+    return this.getIncomes().filter(income =>
       income.income_date >= startDate && income.income_date <= endDate
     );
   }
