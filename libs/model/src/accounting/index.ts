@@ -14,3 +14,11 @@ export * from './services/sie-export-service.js';
 
 // Factories
 export * from './factories/index.js';
+
+// Fiscal Year System
+export * from './types/fiscal-year.js';
+export { FiscalYearService, fiscalYearService } from './services/fiscal-year-service.js';
+
+// Period Lock System
+export * from './types/period-lock.js';
+export { PeriodLockService, periodLockService } from './services/period-lock-service.js';
