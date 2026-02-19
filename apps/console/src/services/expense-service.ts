@@ -1,6 +1,6 @@
-import { 
-  BusinessExpense, 
-  ExpenseCategory, 
+import {
+  BusinessExpense,
+  ExpenseCategory,
   Currency,
   JournalEntryService,
   journalEntryService,
@@ -8,7 +8,8 @@ import {
   JournalEntryCreateInput,
   JournalEntryStatus,
   LedgerService,
-  ledgerService
+  ledgerService,
+  ImmutabilityViolationError
 } from '@accounting/model';
 import { calculateVat } from '../utils/vat-calculator.js';
 
@@ -129,6 +130,9 @@ export class ExpenseService {
     // Post to ledger
     await this.ledgerService.postJournalEntry(postedEntry, userId);
 
+    // Store the journal entry ID for immutability tracking
+    expense.journal_entry_id = postedEntry.journal_id;
+
     // Store the expense
     this.expenses.set(expense_id, expense);
 
@@ -138,8 +142,114 @@ export class ExpenseService {
     };
   }
 
-  getExpenses(): BusinessExpense[] {
-    return Array.from(this.expenses.values());
+  /**
+   * @deprecated Use archiveExpense() instead. Hard deletion violates Swedish accounting
+   * immutability requirements (Bokföringslagen 7 kap. 7 §).
+   *
+   * This method will throw ImmutabilityViolationError for posted expenses.
+   * Unposted expenses (without journal entries) can still be deleted.
+   */
+  async deleteExpense(expenseId: string): Promise<boolean> {
+    const expense = this.expenses.get(expenseId);
+    if (!expense) {
+      return false;
+    }
+
+    // Check if expense has a posted journal entry - immutable record
+    if (expense.journal_entry_id) {
+      throw new ImmutabilityViolationError(
+        'expense',
+        expenseId,
+        'Expense has posted journal entry and cannot be deleted. Use archiveExpense() or reverseExpense() instead.',
+        { journalEntryId: expense.journal_entry_id }
+      );
+    }
+
+    // Allow deletion of unposted expenses
+    this.expenses.delete(expenseId);
+    return true;
+  }
+
+  /**
+   * Archive an expense entry (soft delete)
+   * This is the compliant way to "remove" expense records while maintaining
+   * the audit trail per Swedish accounting requirements.
+   */
+  async archiveExpense(expenseId: string, userId: string = 'console-user'): Promise<BusinessExpense | null> {
+    const expense = this.expenses.get(expenseId);
+    if (!expense) {
+      return null;
+    }
+
+    // Update the expense with archive status
+    const archivedExpense: BusinessExpense = {
+      ...expense,
+      archived: true,
+      archived_at: new Date(),
+      archived_by: userId
+    };
+
+    this.expenses.set(expenseId, archivedExpense);
+    return archivedExpense;
+  }
+
+  /**
+   * Restore an archived expense entry
+   */
+  async restoreExpense(expenseId: string): Promise<BusinessExpense | null> {
+    const expense = this.expenses.get(expenseId);
+    if (!expense || !expense.archived) {
+      return null;
+    }
+
+    // Create a new object without the archived fields
+    const restoredExpense: BusinessExpense = {
+      expense_id: expense.expense_id,
+      category: expense.category,
+      description: expense.description,
+      amount: expense.amount,
+      currency: expense.currency,
+      sek_amount: expense.sek_amount,
+      expense_date: expense.expense_date,
+      payment_method: expense.payment_method,
+      business_percentage: expense.business_percentage,
+      is_recurring: expense.is_recurring
+    };
+
+    // Copy optional properties if they exist
+    if (expense.exchange_rate !== undefined) restoredExpense.exchange_rate = expense.exchange_rate;
+    if (expense.vendor_name) restoredExpense.vendor_name = expense.vendor_name;
+    if (expense.receipt_reference) restoredExpense.receipt_reference = expense.receipt_reference;
+    if (expense.home_office_percentage !== undefined) restoredExpense.home_office_percentage = expense.home_office_percentage;
+    if (expense.vat_amount !== undefined) restoredExpense.vat_amount = expense.vat_amount;
+    if (expense.vat_rate !== undefined) restoredExpense.vat_rate = expense.vat_rate;
+    if (expense.recurring_frequency) restoredExpense.recurring_frequency = expense.recurring_frequency;
+    if (expense.account_number !== undefined) restoredExpense.account_number = expense.account_number;
+    if (expense.notes) restoredExpense.notes = expense.notes;
+    if (expense.metadata) restoredExpense.metadata = expense.metadata;
+    if (expense.journal_entry_id) restoredExpense.journal_entry_id = expense.journal_entry_id;
+
+    this.expenses.set(expenseId, restoredExpense);
+    return restoredExpense;
+  }
+
+  /**
+   * Get all expense entries
+   * @param includeArchived - If true, includes archived entries (default: false)
+   */
+  getExpenses(includeArchived: boolean = false): BusinessExpense[] {
+    const allExpenses = Array.from(this.expenses.values());
+    if (includeArchived) {
+      return allExpenses;
+    }
+    return allExpenses.filter(expense => !expense.archived);
+  }
+
+  /**
+   * Get only archived expense entries
+   */
+  getArchivedExpenses(): BusinessExpense[] {
+    return Array.from(this.expenses.values()).filter(expense => expense.archived === true);
   }
 
   getExpense(expenseId: string): BusinessExpense | undefined {
@@ -151,7 +261,7 @@ export class ExpenseService {
   }
 
   getExpensesByDateRange(startDate: Date, endDate: Date): BusinessExpense[] {
-    return this.getExpenses().filter(expense => 
+    return this.getExpenses().filter(expense =>
       expense.expense_date >= startDate && expense.expense_date <= endDate
     );
   }
