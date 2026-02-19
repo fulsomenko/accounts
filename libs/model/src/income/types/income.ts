@@ -3,7 +3,7 @@ import { IncomeCategory } from './category.js';
 export interface IncomeEntry {
   income_id: string;
   amount: number;           // Net amount (excluding VAT)
-  sek_amount: number;       // Gross amount (including VAT) 
+  sek_amount: number;       // Gross amount (including VAT)
   vat_amount?: number;      // VAT amount
   vat_rate?: number;        // VAT rate as decimal (0.25 for 25%)
   category: IncomeCategory;
@@ -19,6 +19,14 @@ export interface IncomeEntry {
   notes?: string;
   created_at: Date;
   updated_at: Date;
+  /** Whether the income is archived (soft delete) */
+  archived?: boolean;
+  /** When the income was archived */
+  archived_at?: Date;
+  /** Who archived the income */
+  archived_by?: string;
+  /** Related journal entry ID (for immutability checking) */
+  journal_entry_id?: string;
 }
 
 export interface IncomeCreateInput {
