@@ -44,6 +44,9 @@ export {
 export { SIE4Formatter } from './formatters/SIE4Formatter.js';
 export { BaseSIEFormatter } from './formatters/BaseSIEFormatter.js';
 
+// Parser
+export { SIE4Parser, sie4Parser } from './parsers/SIE4Parser.js';
+
 // Validator
 export { BasicSIEValidator } from './services/BasicSIEValidator.js';
 
