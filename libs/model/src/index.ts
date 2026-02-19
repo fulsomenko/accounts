@@ -1,7 +1,7 @@
 // Payment module
 export * from './payment/index.js';
 
-// Expense module  
+// Expense module
 export * from './expense/index.js';
 
 // Income module
@@ -12,6 +12,9 @@ export * from './vat/index.js';
 
 // Accounting module
 export * from './accounting/index.js';
+
+// Compliance module (Swedish accounting requirements)
+export * from './compliance/index.js';
 
 // SIE module (Swedish Standard Import Export) - selective exports to avoid conflicts
 export { 
