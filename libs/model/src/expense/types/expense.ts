@@ -22,4 +22,12 @@ export interface BusinessExpense {
   account_number?: number; // Link to chart of accounts
   notes?: string;
   metadata?: Record<string, string>;
+  /** Whether the expense is archived (soft delete) */
+  archived?: boolean;
+  /** When the expense was archived */
+  archived_at?: Date;
+  /** Who archived the expense */
+  archived_by?: string;
+  /** Related journal entry ID (for immutability checking) */
+  journal_entry_id?: string;
 }
