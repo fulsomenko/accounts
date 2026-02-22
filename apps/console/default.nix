@@ -23,7 +23,7 @@ pkgs.stdenv.mkDerivation (finalAttrs: rec {
   pnpmDeps = pkgs.nodejs_22.pkgs.pnpm.fetchDeps {
     inherit (finalAttrs) src pnpmWorkspaces version pname;
     fetcherVersion = 2;
-    hash = "sha256-ZiNsfI+mJ9A2jzXCtFoPe4hCZiugJCKmgO4QqpieY0Y=";
+    hash = "sha256-kaltDHo7ruEQDIsXOMaUk3mhbadqRUlMaCcUqxYbcfs=";
   };
 
   buildPhase = ''
