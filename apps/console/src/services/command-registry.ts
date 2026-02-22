@@ -36,7 +36,7 @@ export class CommandRegistry {
 
     // Initialize command handlers
     const transactionCommands = new TransactionCommands(expenseService, incomeService);
-    const reportCommands = new ReportCommands(ledgerService, vatReportingService, reportingService);
+    const reportCommands = new ReportCommands(ledgerService, vatReportingService, reportingService, expenseService, incomeService);
     const browseCommands = new BrowseCommands(ledgerService, journalService, expenseService, incomeService, reportingService);
     const utilityCommands = new UtilityCommands(journalService, ledgerService, expenseService, incomeService);
 
@@ -71,7 +71,7 @@ export class CommandRegistry {
    * Set up command aliases
    */
   private setupAliases(): void {
-    const aliases = [
+    const aliases: Array<[string, string]> = [
       // Transaction aliases
       ['sale', 'record-sale'],
       ['expense', 'record-expense'],

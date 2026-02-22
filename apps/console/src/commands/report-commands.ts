@@ -7,12 +7,16 @@ import { CLICommand, CLI_CATEGORIES, COMMON_PARAMETERS, ParsedCLIArgs } from '..
 import { LedgerService } from '@accounting/model';
 import { VatReportingService } from '../services/vat-reporting.js';
 import { ReportingService } from '../services/reporting-service.js';
+import { ExpenseService } from '../services/expense-service.js';
+import { IncomeService } from '../services/income-service.js';
 
 export class ReportCommands {
   constructor(
     private ledgerService: LedgerService,
     private vatReportingService: VatReportingService,
-    private reportingService: ReportingService
+    private reportingService: ReportingService,
+    private expenseService: ExpenseService,
+    private incomeService: IncomeService
   ) {}
 
   /**
@@ -298,7 +302,7 @@ export class ReportCommands {
           }
 
           // Get both expense and income summaries
-          const expenseSummary = this.reportingService.generateMonthlySummary(year, month);
+          const expenseSummary = this.expenseService.generateMonthlySummary(year, month);
           
           console.log(`📋 MONTHLY BUSINESS SUMMARY`);
           console.log('='.repeat(50));
@@ -314,7 +318,7 @@ export class ReportCommands {
           console.log('-'.repeat(30));
           
           for (const [category, amount] of Object.entries(expenseSummary.by_category)) {
-            console.log(`  ${category.padEnd(20)}: ${amount.toFixed(2)} SEK`);
+            console.log(`  ${category.padEnd(20)}: ${(amount as number).toFixed(2)} SEK`);
           }
           
         } catch (error) {
