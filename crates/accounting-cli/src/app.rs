@@ -18,11 +18,17 @@ impl CliApp {
         let svc = AccountingService::new(storage);
 
         match cli.command {
-            Commands::Account { cmd } => Self::handle_account(cmd, &svc).await?,
-            Commands::Journal { cmd } => Self::handle_journal(cmd, &svc).await?,
-            Commands::Report { cmd } => Self::handle_report(cmd, &svc).await?,
-            Commands::Vat { cmd } => Self::handle_vat(cmd, &svc).await?,
-            Commands::Sie { cmd } => Self::handle_sie(cmd, &svc).await?,
+            None => {
+                #[cfg(feature = "tui")]
+                accounting_tui::run_with_service(svc).await?;
+                #[cfg(not(feature = "tui"))]
+                anyhow::bail!("TUI not available in this build. Run `accounting --help` for available subcommands.");
+            }
+            Some(Commands::Account { cmd }) => Self::handle_account(cmd, &svc).await?,
+            Some(Commands::Journal { cmd }) => Self::handle_journal(cmd, &svc).await?,
+            Some(Commands::Report { cmd }) => Self::handle_report(cmd, &svc).await?,
+            Some(Commands::Vat { cmd }) => Self::handle_vat(cmd, &svc).await?,
+            Some(Commands::Sie { cmd }) => Self::handle_sie(cmd, &svc).await?,
         }
 
         Ok(())

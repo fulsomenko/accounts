@@ -22,7 +22,7 @@ accounting-core = { path = "crates/accounting-core" }
 accounting-domain = { path = "crates/accounting-domain" }
 accounting-persistence = { path = "crates/accounting-persistence" }
 accounting-service = { path = "crates/accounting-service" }
-accounting-tui = { path = "crates/accounting-tui" }
+accounting-tui = { path = "crates/accounting-tui", default-features = false }
 
 # Kanban persistence (path deps — update to crates.io versions once published)
 kanban-persistence = { path = "../../fulsomenko/kanban/crates/kanban-persistence" }
