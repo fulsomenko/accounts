@@ -1,0 +1,13 @@
+[package]
+name = "accounting-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core error types, result aliases, and fundamental enums for the accounting system"
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true

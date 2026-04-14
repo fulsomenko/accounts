@@ -1,0 +1,16 @@
+[package]
+name = "accounting-domain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Domain models and pure business logic for the accounting system"
+
+[dependencies]
+accounting-core.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+tracing.workspace = true

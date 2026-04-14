@@ -1,0 +1,35 @@
+[package]
+name = "accounting-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Terminal user interface for the accounting system"
+
+[[bin]]
+name = "accounting-tui"
+path = "src/main.rs"
+
+[features]
+default = ["json", "sqlite"]
+json = ["accounting-service/json"]
+sqlite = ["accounting-service/sqlite"]
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-persistence.workspace = true
+accounting-service.workspace = true
+clap.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

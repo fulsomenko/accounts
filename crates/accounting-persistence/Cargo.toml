@@ -1,0 +1,25 @@
+[package]
+name = "accounting-persistence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Repository traits and snapshot-based storage for the accounting system"
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+kanban-persistence.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+kanban-persistence-json = { workspace = true }
+tempfile.workspace = true
+tokio.workspace = true

@@ -1,0 +1,74 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/accounting-core",
+    "crates/accounting-domain",
+    "crates/accounting-persistence",
+    "crates/accounting-service",
+    "crates/accounting-tui",
+    "crates/accounting-cli",
+    "crates/accounting-mcp",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Swedish double-entry accounting system with MCP server and TUI"
+
+[workspace.dependencies]
+# Internal crates
+accounting-core = { path = "crates/accounting-core" }
+accounting-domain = { path = "crates/accounting-domain" }
+accounting-persistence = { path = "crates/accounting-persistence" }
+accounting-service = { path = "crates/accounting-service" }
+accounting-tui = { path = "crates/accounting-tui" }
+
+# Kanban persistence (path deps — update to crates.io versions once published)
+kanban-persistence = { path = "../../fulsomenko/kanban/crates/kanban-persistence" }
+kanban-persistence-json = { path = "../../fulsomenko/kanban/crates/kanban-persistence-json" }
+kanban-persistence-sqlite = { path = "../../fulsomenko/kanban/crates/kanban-persistence-sqlite" }
+
+# Async runtime
+tokio = { version = "1.42", features = ["full"] }
+async-trait = "0.1"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "2.0"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# UUID and time
+uuid = { version = "1.11", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Decimal arithmetic for currency
+rust_decimal = { version = "1", features = ["serde-float"] }
+
+# TUI
+ratatui = "0.29"
+crossterm = "0.28"
+
+# CLI
+clap = { version = "4.5", features = ["derive", "env", "string"] }
+clap_complete = "4.5"
+
+# MCP
+rmcp = { version = "0.11", features = ["server", "transport-io"] }
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Testing
+mockall = "0.13"
+tempfile = "3.8"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

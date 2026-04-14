@@ -1,0 +1,30 @@
+[package]
+name = "accounting-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Service layer implementing accounting operations over pluggable storage"
+
+[features]
+default = ["json", "sqlite"]
+json = ["dep:kanban-persistence-json"]
+sqlite = ["dep:kanban-persistence-sqlite"]
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-persistence.workspace = true
+kanban-persistence.workspace = true
+kanban-persistence-json = { workspace = true, optional = true }
+kanban-persistence-sqlite = { workspace = true, optional = true }
+tokio.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
