@@ -3,7 +3,10 @@
     "kanban": {
       "command": "kanban-mcp",
       "args": ["/home/max/hanok/hanok.json"]
+    },
+    "accounting": {
+      "command": "accounting-mcp",
+      "args": ["/home/max/memes/accounting/accounting.json"]
     }
   }
 }
-
