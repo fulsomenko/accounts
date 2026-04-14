@@ -28,6 +28,7 @@ accounting-tui = { path = "crates/accounting-tui", default-features = false }
 kanban-persistence = { path = "../../fulsomenko/kanban/crates/kanban-persistence" }
 kanban-persistence-json = { path = "../../fulsomenko/kanban/crates/kanban-persistence-json" }
 kanban-persistence-sqlite = { path = "../../fulsomenko/kanban/crates/kanban-persistence-sqlite" }
+kanban-tui = { path = "../../fulsomenko/kanban/crates/kanban-tui" }
 
 # Async runtime
 tokio = { version = "1.42", features = ["full"] }
