@@ -17,7 +17,7 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use journal_form::JournalCreateForm;
+use journal_form::{FormFocus, FormMode, JournalCreateForm, LineField};
 use kanban_tui::{
     components::generic_list::ListComponent,
     events::{should_quit, Event, EventHandler},
@@ -32,7 +32,7 @@ pub(crate) enum Tab { Accounts, Journal, Reports }
 pub(crate) enum ViewMode {
     ChartOfAccounts,
     LedgerDetail { account_number: u32, account_name: String, transactions: Vec<LedgerTransaction> },
-    JournalList { entries: Vec<JournalEntry> },
+    JournalList { entries: Vec<JournalEntry>, wip: Option<JournalCreateForm> },
     JournalCreate(JournalCreateForm),
     Reports { tab: ReportTab, trial_balance: Option<TrialBalance>, vat: Option<VatPeriodReport> },
 }
@@ -92,7 +92,7 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                             let entries = svc.list_journal_entries().await.unwrap_or_default();
                             journal_list = ListComponent::new(false);
                             journal_list.update_item_count(entries.len());
-                            mode = ViewMode::JournalList { entries };
+                            mode = ViewMode::JournalList { entries, wip: None };
                             continue;
                         }
                         KeyCode::Char('3') => {
@@ -139,10 +139,13 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                         _ => {}
                     },
 
-                    ViewMode::JournalList { entries } => match key.code {
+                    ViewMode::JournalList { entries, wip } => match key.code {
                         KeyCode::Char('j') | KeyCode::Down => nav_down(&mut journal_list, &terminal),
                         KeyCode::Char('k') | KeyCode::Up => nav_up(&mut journal_list, &terminal),
-                        KeyCode::Char('n') => { mode = ViewMode::JournalCreate(JournalCreateForm::new()); }
+                        KeyCode::Char('n') => {
+                            let form = wip.take().unwrap_or_else(JournalCreateForm::new);
+                            mode = ViewMode::JournalCreate(form);
+                        }
                         KeyCode::Char('p') => {
                             if let Some(idx) = journal_list.get_selected_index() {
                                 let entry = &entries[idx];
@@ -150,7 +153,7 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                                     let _ = svc.post_journal_entry(entry.journal_id, "tui").await;
                                     let refreshed = svc.list_journal_entries().await.unwrap_or_default();
                                     journal_list.update_item_count(refreshed.len());
-                                    mode = ViewMode::JournalList { entries: refreshed };
+                                    mode = ViewMode::JournalList { entries: refreshed, wip: None };
                                 }
                             }
                         }
@@ -158,52 +161,75 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                         _ => {}
                     },
 
-                    ViewMode::JournalCreate(form) => match (key.code, key.modifiers) {
-                        (KeyCode::Esc, _) => {
-                            if form.has_suggestions() {
-                                form.clear_suggestions();
-                            } else {
-                                let entries = svc.list_journal_entries().await.unwrap_or_default();
-                                mode = ViewMode::JournalList { entries };
-                            }
-                        }
-                        (KeyCode::Char('s'), KeyModifiers::CONTROL) => {
-                            match actions::save_journal_entry(&svc, form, &accounts).await {
-                                Ok(new_entries) => {
-                                    journal_list = ListComponent::new(false);
-                                    journal_list.update_item_count(new_entries.len());
-                                    mode = ViewMode::JournalList { entries: new_entries };
+                    ViewMode::JournalCreate(form) => {
+                        let insert = form.mode == FormMode::Insert;
+                        let on_side = matches!(form.focused, FormFocus::Line(_, LineField::Side));
+                        match (key.code, key.modifiers) {
+                            (KeyCode::Char('s'), KeyModifiers::CONTROL) => {
+                                match actions::save_journal_entry(&svc, form, &accounts).await {
+                                    Ok(new_entries) => {
+                                        journal_list = ListComponent::new(false);
+                                        journal_list.update_item_count(new_entries.len());
+                                        mode = ViewMode::JournalList { entries: new_entries, wip: None };
+                                    }
+                                    Err(e) => { form.error = Some(e); }
                                 }
-                                Err(e) => { form.error = Some(e); }
                             }
+                            (KeyCode::Esc, _) => {
+                                if insert {
+                                    form.mode = FormMode::Normal;
+                                } else if form.has_suggestions() {
+                                    form.clear_suggestions();
+                                } else {
+                                    let saved_form = form.clone();
+                                    let entries = svc.list_journal_entries().await.unwrap_or_default();
+                                    mode = ViewMode::JournalList { entries, wip: Some(saved_form) };
+                                }
+                            }
+                            // Suggestion navigation (normal mode)
+                            (KeyCode::Char('j') | KeyCode::Down, _) if !insert && form.has_suggestions() => {
+                                if form.suggestion_cursor + 1 < form.suggestions.len() { form.suggestion_cursor += 1; }
+                            }
+                            (KeyCode::Char('k') | KeyCode::Up, _) if !insert && form.has_suggestions() => {
+                                if form.suggestion_cursor > 0 { form.suggestion_cursor -= 1; }
+                            }
+                            (KeyCode::Enter | KeyCode::Char('l'), _) if !insert && form.has_suggestions() => {
+                                form.select_suggestion(); form.resolve_names(&accounts); form.focus_next();
+                            }
+                            // Normal mode navigation
+                            (KeyCode::Char('j') | KeyCode::Down | KeyCode::Tab, _) if !insert => {
+                                form.clear_suggestions(); form.focus_next();
+                            }
+                            (KeyCode::Char('k') | KeyCode::Up | KeyCode::BackTab, _) if !insert => {
+                                form.clear_suggestions(); form.focus_prev();
+                            }
+                            (KeyCode::Char('h'), _) if !insert => {
+                                form.clear_suggestions(); form.focus_prev();
+                            }
+                            (KeyCode::Char('l'), _) if !insert => {
+                                form.clear_suggestions(); form.focus_next();
+                            }
+                            // Enter insert mode (Space/Enter/i); Side field toggles directly
+                            (KeyCode::Char('i') | KeyCode::Enter | KeyCode::Char(' '), _) if !insert => {
+                                if on_side { form.type_char(' '); }
+                                else { form.mode = FormMode::Insert; }
+                            }
+                            // Add/remove lines (both modes)
+                            (KeyCode::Char('+'), _) => { form.add_line(); form.mode = FormMode::Normal; }
+                            (KeyCode::Char('-'), _) => { form.remove_last_line(); form.mode = FormMode::Normal; }
+                            // Insert mode input
+                            (KeyCode::Enter, _) if insert => {
+                                form.mode = FormMode::Normal; form.clear_suggestions(); form.focus_next();
+                            }
+                            (KeyCode::Backspace, _) if insert => {
+                                form.backspace(); form.update_suggestions(&accounts);
+                            }
+                            (KeyCode::Char(c), _) if insert => {
+                                form.type_char(c); form.update_suggestions(&accounts); form.resolve_names(&accounts);
+                            }
+                            _ => {}
                         }
-                        (KeyCode::Up, _) if form.has_suggestions() => {
-                            if form.suggestion_cursor > 0 { form.suggestion_cursor -= 1; }
-                        }
-                        (KeyCode::Down, _) if form.has_suggestions() => {
-                            if form.suggestion_cursor + 1 < form.suggestions.len() { form.suggestion_cursor += 1; }
-                        }
-                        (KeyCode::Enter, _) if form.has_suggestions() => {
-                            form.select_suggestion();
-                            form.resolve_names(&accounts);
-                            form.focus_next();
-                        }
-                        (KeyCode::Tab, _) | (KeyCode::Enter, _) | (KeyCode::Down, _) => {
-                            form.clear_suggestions(); form.focus_next();
-                        }
-                        (KeyCode::BackTab, _) | (KeyCode::Up, _) => {
-                            form.clear_suggestions(); form.focus_prev();
-                        }
-                        (KeyCode::Char('+'), _) => { form.add_line(); }
-                        (KeyCode::Char('-'), _) => { form.remove_last_line(); }
-                        (KeyCode::Backspace, _) => { form.backspace(); form.update_suggestions(&accounts); }
-                        (KeyCode::Char(c), _) => {
-                            form.type_char(c);
-                            form.update_suggestions(&accounts);
-                            form.resolve_names(&accounts);
-                        }
-                        _ => {}
-                    },
+                    }
 
                     ViewMode::Reports { tab, trial_balance, vat } => match key.code {
                         KeyCode::Char('j') | KeyCode::Down => nav_down(&mut report_list, &terminal),

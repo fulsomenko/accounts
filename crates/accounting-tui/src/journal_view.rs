@@ -1,6 +1,6 @@
-pub use crate::journal_form::{FormFocus, JournalCreateForm, LineField, Side};
+pub use crate::journal_form::{FormFocus, FormMode, JournalCreateForm, LineField, Side};
 use accounting_core::Decimal;
-use accounting_domain::JournalEntry;
+use accounting_domain::{AccountBalance, JournalEntry};
 use kanban_tui::{
     components::{generic_list::ListComponent, panel::PanelConfig},
     scroll_indicators::render_scroll_indicators,
@@ -14,13 +14,27 @@ use ratatui::{
     Frame,
 };
 
-pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], list: &ListComponent) {
+pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], wip: Option<&JournalCreateForm>, list: &ListComponent) {
     let panel = PanelConfig::new("Journal Entries").focused(true);
     let inner = panel.block().inner(area);
     let adjusted_viewport = list.get_adjusted_viewport_height(inner.height as usize);
     let info = list.get_render_info(adjusted_viewport);
 
     let mut lines: Vec<Line> = Vec::new();
+
+    if let Some(form) = wip {
+        let desc = if form.description.is_empty() { "(no description)" } else { &form.description };
+        lines.push(Line::from(vec![
+            Span::styled(format!("{:<10} ", "[WIP]"), Style::default().fg(Color::Yellow)),
+            Span::styled(format!("{:<12} ", form.date), Style::default().fg(LABEL_TEXT)),
+            Span::styled(format!("{:<35}", truncate(desc, 35)), Style::default().fg(LABEL_TEXT)),
+            Span::styled("in progress  ", Style::default().fg(Color::Yellow)),
+            Span::styled(format!("DR {:.2} / CR {:.2}", form.debit_total(), form.credit_total()), Style::default().fg(LABEL_TEXT)),
+        ]));
+        lines.push(Line::from(Span::styled("  (press n to resume)", Style::default().fg(LABEL_TEXT))));
+        lines.push(Line::raw(""));
+    }
+
     lines.extend(render_scroll_indicators(info.show_above_indicator, info.items_above, false, 0, "entry"));
 
     for idx in &info.visible_indices {
@@ -49,8 +63,12 @@ pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], 
     f.render_widget(List::new(lines.into_iter().map(ListItem::new).collect::<Vec<_>>()).block(panel.block()), area);
 }
 
-pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm) {
-    let panel = PanelConfig::new("New Journal Entry").focused(true);
+pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm, balances: &[AccountBalance]) {
+    let title = match form.mode {
+        FormMode::Normal => "New Journal Entry  -- NORMAL --",
+        FormMode::Insert => "New Journal Entry  -- INSERT --",
+    };
+    let panel = PanelConfig::new(title).focused(true);
     let inner = panel.block().inner(area);
     let mut lines: Vec<Line> = Vec::new();
 
@@ -68,7 +86,7 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
     lines.push(field("Created by:", &form.created_by, form.focused == FormFocus::CreatedBy));
     lines.push(Line::raw(""));
     lines.push(Line::from(Span::styled(
-        format!("  {:<8}  {:<4}  {:<12}  {}", "Account", "D/C", "Amount", "Name"),
+        format!("  {:<8}  {:<4}  {:<12}  {:<30}  {}", "Account", "D/C", "Amount", "Name", "Balance"),
         Style::default().fg(LABEL_TEXT),
     )));
 
@@ -91,6 +109,23 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
         );
         let name_color = if !line.account.is_empty() && line.resolved_name.is_none() { Color::Red } else { LABEL_TEXT };
 
+        let balance_str = line.account.parse::<u32>().ok()
+            .and_then(|num| balances.iter().find(|b| b.account_number == num))
+            .map(|b| {
+                let current = b.current_balance;
+                match line.amount.parse::<Decimal>() {
+                    Ok(amt) if amt > Decimal::ZERO => {
+                        let projected = match line.side {
+                            Side::Debit => current + amt,
+                            Side::Credit => current - amt,
+                        };
+                        format!("balance: {:.2} → {:.2}", current, projected)
+                    }
+                    _ => format!("balance: {:.2}", current),
+                }
+            })
+            .unwrap_or_default();
+
         lines.push(Line::from(vec![
             Span::raw("  "),
             Span::styled(format!("{:<8}", line.account), acct_style),
@@ -99,7 +134,8 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
             Span::raw("  "),
             Span::styled(format!("{:<12}", line.amount), amt_style),
             if amt_active { Span::styled("█", amt_style) } else { Span::raw("  ") },
-            Span::styled(format!("  {}", resolved), Style::default().fg(name_color)),
+            Span::styled(format!("  {:<30}", truncate(resolved, 30)), Style::default().fg(name_color)),
+            Span::styled(balance_str, Style::default().fg(LABEL_TEXT)),
         ]));
 
         // Inline account suggestions for this line

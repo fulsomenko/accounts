@@ -8,6 +8,7 @@ use ratatui::{
     widgets::Paragraph,
     Frame,
 };
+use crate::journal_form::FormMode;
 use crate::{ReportTab, Tab, ViewMode};
 use crate::{accounts_view, journal_view, reports_view};
 
@@ -39,7 +40,10 @@ pub(crate) fn draw_ui(
         ViewMode::ChartOfAccounts => "1/2/3: tabs  j/k: scroll  Enter: ledger  q: quit",
         ViewMode::LedgerDetail { .. } => "j/k: scroll  Esc: back  q: quit",
         ViewMode::JournalList { .. } => "1/2/3: tabs  j/k: scroll  n: new  p: post  q: quit",
-        ViewMode::JournalCreate(_) => "Enter/↓/Tab: next field  ↑/Shift-Tab: prev  Space: toggle D/C  +/-: add/remove line  Ctrl-S: save  Esc: cancel",
+        ViewMode::JournalCreate(form) => match form.mode {
+            FormMode::Normal => "hjkl/arrows: navigate  i/Enter/Space: insert  +/-: lines  Ctrl-S: save  Esc: cancel",
+            FormMode::Insert => "Esc: normal mode  Enter: confirm field  (type to edit)",
+        },
         ViewMode::Reports { .. } => "1/2/3: tabs  j/k: scroll  v: toggle VAT/Trial  q: quit",
     };
     f.render_widget(Paragraph::new(footer).style(Style::default().fg(LABEL_TEXT)), chunks[2]);
@@ -63,11 +67,11 @@ fn render_content(
         ViewMode::LedgerDetail { account_number, account_name, transactions } => {
             accounts_view::render_ledger(f, area, *account_number, account_name, transactions, ledger_list);
         }
-        ViewMode::JournalList { entries } => {
-            journal_view::render_journal_list(f, area, entries, journal_list);
+        ViewMode::JournalList { entries, wip } => {
+            journal_view::render_journal_list(f, area, entries, wip.as_ref(), journal_list);
         }
         ViewMode::JournalCreate(form) => {
-            journal_view::render_journal_create(f, area, form);
+            journal_view::render_journal_create(f, area, form, balances);
         }
         ViewMode::Reports { tab, trial_balance, vat } => match tab {
             ReportTab::TrialBalance => {

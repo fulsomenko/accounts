@@ -51,13 +51,17 @@ pub enum FormFocus {
     Line(usize, LineField),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum FormMode { Normal, Insert }
+
+#[derive(Clone)]
 pub struct JournalCreateForm {
     pub date: String,
     pub description: String,
     pub created_by: String,
     pub lines: Vec<FormLine>,
     pub focused: FormFocus,
+    pub mode: FormMode,
     pub error: Option<String>,
     pub suggestions: Vec<(u32, String)>,
     pub suggestion_cursor: usize,
@@ -72,6 +76,7 @@ impl JournalCreateForm {
             created_by: String::new(),
             lines: vec![FormLine::new(), FormLine::new()],
             focused: FormFocus::Date,
+            mode: FormMode::Normal,
             error: None,
             suggestions: Vec::new(),
             suggestion_cursor: 0,
@@ -152,7 +157,9 @@ impl JournalCreateForm {
 
     pub fn type_char(&mut self, c: char) {
         match &self.focused.clone() {
-            FormFocus::Date => self.date.push(c),
+            FormFocus::Date => {
+            if c.is_ascii_digit() || c == '-' { self.date.push(c); }
+        }
             FormFocus::Description => self.description.push(c),
             FormFocus::CreatedBy => self.created_by.push(c),
             FormFocus::Line(i, LineField::Account) => {
