@@ -1,4 +1,5 @@
 pub mod account;
+pub mod bas_accounts;
 pub mod expense;
 pub mod fiscal_year;
 pub mod income;
@@ -10,7 +11,8 @@ pub mod services;
 pub mod sie;
 pub mod vat;
 
-pub use account::{Account, AccountBalance, AccountType, default_bas_accounts};
+pub use account::{Account, AccountBalance, AccountType};
+pub use bas_accounts::default_bas_accounts;
 pub use expense::{BusinessExpense, DeductibilityLevel, ExpenseCategory, ExpenseDeduction};
 pub use fiscal_year::{FiscalYear, FiscalYearCloseResult, FiscalYearStatus};
 pub use income::{IncomeCategorySummary, IncomeCategory, IncomeEntry, IncomeSummary};

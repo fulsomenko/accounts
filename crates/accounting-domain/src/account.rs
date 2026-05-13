@@ -81,56 +81,6 @@ impl AccountBalance {
     }
 }
 
-/// Swedish BAS chart-of-accounts (representative subset)
-pub fn default_bas_accounts() -> Vec<Account> {
-    use AccountType::*;
-    vec![
-        // Assets (1000–1999)
-        Account::new(1010, "Kassa", Assets),
-        Account::new(1920, "PlusGiro", Assets),
-        Account::new(1930, "Bankkonto", Assets),
-        Account::new(1500, "Kundfordringar", Assets),
-        Account::new(1510, "Kundfordringar, nettovärde", Assets),
-        // Liabilities (2000–2999)
-        Account::new(2440, "Leverantörsskulder", Liabilities),
-        Account::new(2610, "Utgående moms, 25%", Liabilities),
-        Account::new(2620, "Utgående moms, 12%", Liabilities),
-        Account::new(2630, "Utgående moms, 6%", Liabilities),
-        Account::new(2640, "Ingående moms", Liabilities),
-        Account::new(2650, "Momsredovisning", Liabilities),
-        // Equity (2000–2099 in BAS)
-        Account::new(2010, "Eget kapital", Equity),
-        Account::new(2099, "Årets resultat", Equity),
-        // Revenue (3000–3999)
-        Account::new(3001, "Försäljning, Sverige", Revenue),
-        Account::new(3002, "Försäljning, EU", Revenue),
-        Account::new(3003, "Försäljning, export", Revenue),
-        Account::new(3040, "Försäljning tjänster", Revenue),
-        Account::new(3041, "Konsulttjänster", Revenue),
-        // Expenses (4000–7999)
-        Account::new(4010, "Inköp av varor", Expenses),
-        Account::new(5010, "Lokalkostnader", Expenses),
-        Account::new(5020, "El och uppvärmning", Expenses),
-        Account::new(5060, "Städning", Expenses),
-        Account::new(5400, "Förbrukningsinventarier", Expenses),
-        Account::new(5410, "Förbrukningsmaterial", Expenses),
-        Account::new(5460, "Programvaror", Expenses),
-        Account::new(5800, "Resekostnader", Expenses),
-        Account::new(5830, "Kost och logi", Expenses),
-        Account::new(6010, "Telefon", Expenses),
-        Account::new(6030, "Datakommunikation", Expenses),
-        Account::new(6070, "Representation", Expenses),
-        Account::new(6210, "Marknadsföring", Expenses),
-        Account::new(6420, "Revision och redovisning", Expenses),
-        Account::new(6430, "Juridiska tjänster", Expenses),
-        Account::new(6570, "Bankavgifter", Expenses),
-        Account::new(7010, "Löner", Expenses),
-        Account::new(7510, "Arbetsgivaravgifter", Expenses),
-        Account::new(8410, "Räntekostnader", Expenses),
-        Account::new(8910, "Inkomstskatt", Expenses),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,7 +103,7 @@ mod tests {
 
     #[test]
     fn test_default_bas_accounts_contains_bank_account() {
-        let accounts = default_bas_accounts();
+        let accounts = crate::bas_accounts::default_bas_accounts();
         let bank = accounts.iter().find(|a| a.account_number == 1930);
         assert!(bank.is_some(), "BAS should include account 1930 (Bankkonto)");
         assert_eq!(bank.unwrap().account_type, AccountType::Assets);
@@ -161,7 +111,7 @@ mod tests {
 
     #[test]
     fn test_default_bas_accounts_has_non_empty_list() {
-        let accounts = default_bas_accounts();
+        let accounts = crate::bas_accounts::default_bas_accounts();
         assert!(!accounts.is_empty(), "BAS accounts should not be empty");
         assert!(accounts.len() > 10, "should have many BAS accounts");
     }
