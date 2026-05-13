@@ -16,7 +16,9 @@ pub async fn open_store(path: &Path) -> AccountingResult<SnapshotStorageProvider
         {
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
             if ext == "sqlite" || ext == "db" {
-                let sqlite = kanban_persistence_sqlite::SqliteStore::new(&path_str);
+                let sqlite = kanban_persistence_sqlite::SqliteStore::open(&path_str)
+                    .await
+                    .map_err(|e| accounting_core::AccountingError::PersistenceError(e.to_string()))?;
                 Arc::new(sqlite) as Arc<dyn PersistenceStore + Send + Sync>
             } else {
                 #[cfg(feature = "json")]
