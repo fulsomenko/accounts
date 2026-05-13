@@ -2,6 +2,8 @@ use anyhow::Result;
 use chrono::NaiveDate;
 use clap::Parser;
 
+use accounting_core::Decimal;
+use accounting_domain::{CreateJournalEntryInput, CreateJournalEntryLineInput};
 use accounting_service::{AccountingService, ReportingService, VatReportingService, open_store};
 
 use crate::commands::{
@@ -90,6 +92,56 @@ impl CliApp {
                 let uuid = id.parse()?;
                 let entry = svc.post_journal_entry(uuid, "cli").await?;
                 println!("Posted: {} ({})", entry.voucher_number, entry.journal_id);
+            }
+            JournalCommands::Create { date, description, by, reference, lines, draft } => {
+                let entry_date = parse_date(&date)?;
+                let mut entry_lines = Vec::new();
+                for raw in &lines {
+                    let parts: Vec<&str> = raw.splitn(3, ':').collect();
+                    anyhow::ensure!(parts.len() == 3, "Invalid --line '{}': expected ACCOUNT:SIDE:AMOUNT", raw);
+                    let account_number: u32 = parts[0].parse()
+                        .map_err(|_| anyhow::anyhow!("Invalid account number '{}'", parts[0]))?;
+                    let amount: Decimal = parts[2].parse()
+                        .map_err(|_| anyhow::anyhow!("Invalid amount '{}'", parts[2]))?;
+                    let account = svc.get_account(account_number).await
+                        .map_err(|_| anyhow::anyhow!("Account {} not found", account_number))?;
+                    let (debit, credit) = match parts[1].to_lowercase().as_str() {
+                        "d" | "dr" | "debit" => (Some(amount), None),
+                        "c" | "cr" | "credit" => (None, Some(amount)),
+                        other => anyhow::bail!("Unknown side '{}': use d/debit or c/credit", other),
+                    };
+                    entry_lines.push(CreateJournalEntryLineInput {
+                        account_number,
+                        account_name: account.account_name,
+                        debit_amount: debit,
+                        credit_amount: credit,
+                        description: description.clone(),
+                        cost_center: None,
+                        project_code: None,
+                        vat_code: None,
+                        vat_amount: None,
+                        currency: Some("SEK".into()),
+                        exchange_rate: None,
+                    });
+                }
+                let input = CreateJournalEntryInput {
+                    entry_date,
+                    description: description.clone(),
+                    reference,
+                    created_by: by.clone(),
+                    lines: entry_lines,
+                };
+                let entry = svc.create_journal_entry(input).await?;
+                if draft {
+                    println!("Draft: {} ({})", entry.voucher_number, entry.journal_id);
+                } else {
+                    let posted = svc.post_journal_entry(entry.journal_id, &by).await?;
+                    println!("Posted: {} | {} | {}", posted.voucher_number, posted.entry_date, posted.description);
+                    println!("{:<8} {:<30} {:>12} {:>12}", "Account", "Description", "Debit", "Credit");
+                    for line in &posted.lines {
+                        println!("{:<8} {:<30} {:>12.2} {:>12.2}", line.account_number, line.description, line.debit_amount, line.credit_amount);
+                    }
+                }
             }
         }
         Ok(())

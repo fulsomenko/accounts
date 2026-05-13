@@ -89,6 +89,28 @@ pub enum JournalCommands {
         /// Journal entry ID (UUID)
         id: String,
     },
+    /// Create and post a journal entry
+    Create {
+        /// Entry date (YYYY-MM-DD)
+        #[arg(long)]
+        date: String,
+        /// Description / narration
+        #[arg(long)]
+        description: String,
+        /// Who is posting (defaults to "cli")
+        #[arg(long, default_value = "cli")]
+        by: String,
+        /// Optional reference
+        #[arg(long)]
+        reference: Option<String>,
+        /// Debit or credit line: ACCOUNT:SIDE:AMOUNT  e.g. 1930:d:10000
+        /// SIDE: d/debit or c/credit
+        #[arg(long = "line", required = true)]
+        lines: Vec<String>,
+        /// Save as draft only, do not post
+        #[arg(long)]
+        draft: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
