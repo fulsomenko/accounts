@@ -15,7 +15,7 @@ use serde::Deserialize;
 use tokio::sync::Mutex;
 
 use accounting_core::AccountingError;
-use accounting_persistence::StorageProvider;
+use accounting_domain::{CreateJournalEntryInput, CreateJournalEntryLineInput};
 use accounting_service::{open_store, AccountingService};
 use accounting_persistence::snapshot::SnapshotStorageProviderInner;
 
@@ -53,6 +53,54 @@ pub struct BalanceSheetRequest {
     pub date: String,
 }
 
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct CreateAccountRequest {
+    #[schemars(description = "BAS account number (1000–9999)")]
+    pub account_number: u32,
+    #[schemars(description = "Account name")]
+    pub name: String,
+    #[schemars(description = "Account type: assets, liabilities, equity, revenue, or expenses")]
+    pub account_type: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct JournalLineRequest {
+    #[schemars(description = "BAS account number")]
+    pub account_number: u32,
+    #[schemars(description = "Debit amount as string (omit or null for credit lines)")]
+    pub debit_amount: Option<String>,
+    #[schemars(description = "Credit amount as string (omit or null for debit lines)")]
+    pub credit_amount: Option<String>,
+    #[schemars(description = "Line description")]
+    pub description: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct CreateJournalEntryRequest {
+    #[schemars(description = "Entry date (YYYY-MM-DD)")]
+    pub date: String,
+    #[schemars(description = "Narration / description of the transaction")]
+    pub description: String,
+    #[schemars(description = "Who is creating this entry")]
+    pub created_by: String,
+    #[schemars(description = "Optional reference (invoice number, etc.)")]
+    pub reference: Option<String>,
+    #[schemars(description = "Journal entry lines (must balance: total debits = total credits)")]
+    pub lines: Vec<JournalLineRequest>,
+    #[schemars(description = "Post immediately after creating (default: true)")]
+    pub post: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct AccountTransactionsRequest {
+    #[schemars(description = "BAS account number")]
+    pub account_number: u32,
+    #[schemars(description = "Filter start date (YYYY-MM-DD), optional")]
+    pub start: Option<String>,
+    #[schemars(description = "Filter end date (YYYY-MM-DD), optional")]
+    pub end: Option<String>,
+}
+
 // ─── Server ───────────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
@@ -81,7 +129,6 @@ impl AccountingMcpServer {
         let svc = self.svc.lock().await;
         let accounts = svc.list_active_accounts().await.map_err(err)?;
         let balances = svc.list_account_balances().await.map_err(err)?;
-
         let data: Vec<serde_json::Value> = accounts
             .iter()
             .map(|a| {
@@ -98,7 +145,6 @@ impl AccountingMcpServer {
                 })
             })
             .collect();
-
         ok_json(&data)
     }
 
@@ -123,6 +169,32 @@ impl AccountingMcpServer {
         }
     }
 
+    #[tool(description = "Create a new account in the chart of accounts")]
+    async fn create_account(
+        &self,
+        Parameters(req): Parameters<CreateAccountRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        use accounting_domain::AccountType;
+        let account_type = match req.account_type.to_lowercase().as_str() {
+            "assets" | "asset" => AccountType::Assets,
+            "liabilities" | "liability" => AccountType::Liabilities,
+            "equity" => AccountType::Equity,
+            "revenue" | "income" => AccountType::Revenue,
+            "expenses" | "expense" => AccountType::Expenses,
+            other => return Err(McpError::invalid_params(
+                format!("Unknown account type '{}'. Use: assets, liabilities, equity, revenue, expenses", other),
+                None,
+            )),
+        };
+        let svc = self.svc.lock().await;
+        let account = svc.create_account(req.account_number, req.name, account_type).await.map_err(err)?;
+        ok_json(&serde_json::json!({
+            "account_number": account.account_number,
+            "account_name": account.account_name,
+            "account_type": account.account_type.to_string(),
+        }))
+    }
+
     #[tool(description = "List all journal entries (vouchers)")]
     async fn list_journal_entries(&self) -> Result<CallToolResult, McpError> {
         let svc = self.svc.lock().await;
@@ -141,6 +213,95 @@ impl AccountingMcpServer {
         ok_json(&data)
     }
 
+    #[tool(description = "Get a specific journal entry with all its lines")]
+    async fn get_journal_entry(
+        &self,
+        Parameters(req): Parameters<GetJournalEntryRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let id = req.journal_id.parse().map_err(|_| {
+            McpError::invalid_params(format!("Invalid UUID: {}", req.journal_id), None)
+        })?;
+        let svc = self.svc.lock().await;
+        let entry = svc.get_journal_entry(id).await.map_err(err)?;
+        ok_json(&serde_json::json!({
+            "journal_id": entry.journal_id.to_string(),
+            "voucher_number": entry.voucher_number,
+            "entry_date": entry.entry_date.to_string(),
+            "description": entry.description,
+            "reference": entry.reference,
+            "status": entry.status.to_string(),
+            "total_amount": entry.total_amount.to_string(),
+            "lines": entry.lines.iter().map(|l| serde_json::json!({
+                "account_number": l.account_number,
+                "account_name": l.account_name,
+                "debit_amount": l.debit_amount.to_string(),
+                "credit_amount": l.credit_amount.to_string(),
+                "description": l.description,
+                "vat_code": l.vat_code,
+                "vat_amount": l.vat_amount.map(|v| v.to_string()),
+            })).collect::<Vec<_>>(),
+        }))
+    }
+
+    #[tool(description = "Create a new journal entry. Lines must balance (total debits = total credits). Entry is posted immediately unless post=false.")]
+    async fn create_journal_entry(
+        &self,
+        Parameters(req): Parameters<CreateJournalEntryRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let entry_date = parse_date(&req.date)?;
+        let svc = self.svc.lock().await;
+
+        let mut lines = Vec::new();
+        for l in &req.lines {
+            let debit = l.debit_amount.as_deref()
+                .map(|s| s.parse::<accounting_core::Decimal>()
+                    .map_err(|_| McpError::invalid_params(format!("Invalid debit amount: {}", s), None)))
+                .transpose()?;
+            let credit = l.credit_amount.as_deref()
+                .map(|s| s.parse::<accounting_core::Decimal>()
+                    .map_err(|_| McpError::invalid_params(format!("Invalid credit amount: {}", s), None)))
+                .transpose()?;
+            let account = svc.get_account(l.account_number).await
+                .map_err(|_| McpError::invalid_params(format!("Account {} not found", l.account_number), None))?;
+            lines.push(CreateJournalEntryLineInput {
+                account_number: l.account_number,
+                account_name: account.account_name,
+                debit_amount: debit,
+                credit_amount: credit,
+                description: l.description.clone(),
+                cost_center: None,
+                project_code: None,
+                vat_code: None,
+                vat_amount: None,
+                currency: Some("SEK".into()),
+                exchange_rate: None,
+            });
+        }
+
+        let input = CreateJournalEntryInput {
+            entry_date,
+            description: req.description.clone(),
+            reference: req.reference.clone(),
+            created_by: req.created_by.clone(),
+            lines,
+        };
+
+        let entry = svc.create_journal_entry(input).await.map_err(err)?;
+        let should_post = req.post.unwrap_or(true);
+        let (journal_id, voucher, status) = if should_post {
+            let posted = svc.post_journal_entry(entry.journal_id, &req.created_by).await.map_err(err)?;
+            (posted.journal_id, posted.voucher_number, posted.status.to_string())
+        } else {
+            (entry.journal_id, entry.voucher_number, entry.status.to_string())
+        };
+
+        ok_json(&serde_json::json!({
+            "journal_id": journal_id.to_string(),
+            "voucher_number": voucher,
+            "status": status,
+        }))
+    }
+
     #[tool(description = "Post a draft journal entry (moves it to posted status)")]
     async fn post_journal_entry(
         &self,
@@ -156,6 +317,27 @@ impl AccountingMcpServer {
             "voucher_number": entry.voucher_number,
             "status": entry.status.to_string(),
         }))
+    }
+
+    #[tool(description = "Get ledger transactions for an account with optional date filter")]
+    async fn get_account_transactions(
+        &self,
+        Parameters(req): Parameters<AccountTransactionsRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let start = req.start.as_deref().map(parse_date).transpose()?;
+        let end = req.end.as_deref().map(parse_date).transpose()?;
+        let svc = self.svc.lock().await;
+        let txs = svc.get_account_transactions(req.account_number, start, end).await.map_err(err)?;
+        let data: Vec<serde_json::Value> = txs.iter().map(|t| serde_json::json!({
+            "transaction_date": t.transaction_date.to_string(),
+            "voucher_number": t.voucher_number,
+            "description": t.description,
+            "debit_amount": t.debit_amount.to_string(),
+            "credit_amount": t.credit_amount.to_string(),
+            "running_balance": t.running_balance.to_string(),
+            "is_reversed": t.is_reversed,
+        })).collect();
+        ok_json(&data)
     }
 
     #[tool(description = "Generate a trial balance for a date range")]
@@ -183,6 +365,62 @@ impl AccountingMcpServer {
                 "period_debits": l.period_debits.to_string(),
                 "period_credits": l.period_credits.to_string(),
                 "closing_balance": l.closing_balance.to_string(),
+            })).collect::<Vec<_>>(),
+        }))
+    }
+
+    #[tool(description = "Generate a balance sheet as of a given date")]
+    async fn balance_sheet(
+        &self,
+        Parameters(req): Parameters<BalanceSheetRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        use accounting_service::ReportingService;
+        let date = parse_date(&req.date)?;
+        let svc = self.svc.lock().await;
+        let reporting = ReportingService::new(svc.storage());
+        let report = reporting.generate_balance_sheet(date).await.map_err(err)?;
+        let line = |l: &accounting_domain::TrialBalanceLine| serde_json::json!({
+            "account_number": l.account_number,
+            "account_name": l.account_name,
+            "closing_balance": l.closing_balance.to_string(),
+        });
+        ok_json(&serde_json::json!({
+            "as_of": report.as_of_date.to_string(),
+            "total_assets": report.total_assets.to_string(),
+            "total_liabilities": report.total_liabilities.to_string(),
+            "total_equity": report.total_equity.to_string(),
+            "assets": report.assets.iter().map(line).collect::<Vec<_>>(),
+            "liabilities": report.liabilities.iter().map(line).collect::<Vec<_>>(),
+            "equity": report.equity.iter().map(line).collect::<Vec<_>>(),
+        }))
+    }
+
+    #[tool(description = "Generate an income statement for a date range")]
+    async fn income_statement(
+        &self,
+        Parameters(req): Parameters<DateRangeRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        use accounting_service::ReportingService;
+        let start = parse_date(&req.start)?;
+        let end = parse_date(&req.end)?;
+        let svc = self.svc.lock().await;
+        let reporting = ReportingService::new(svc.storage());
+        let report = reporting.generate_income_statement(start, end).await.map_err(err)?;
+        ok_json(&serde_json::json!({
+            "period_start": report.period_start.to_string(),
+            "period_end": report.period_end.to_string(),
+            "total_revenue": report.total_revenue.to_string(),
+            "total_expenses": report.total_expenses.to_string(),
+            "net_income": report.net_income.to_string(),
+            "revenue": report.revenue_lines.iter().map(|l| serde_json::json!({
+                "account_number": l.account_number,
+                "account_name": l.account_name,
+                "amount": l.closing_balance.to_string(),
+            })).collect::<Vec<_>>(),
+            "expenses": report.expense_lines.iter().map(|l| serde_json::json!({
+                "account_number": l.account_number,
+                "account_name": l.account_name,
+                "amount": l.closing_balance.to_string(),
             })).collect::<Vec<_>>(),
         }))
     }
