@@ -2,7 +2,7 @@
   "mcpServers": {
     "kanban": {
       "command": "kanban-mcp",
-      "args": ["/home/max/hanok/hanok.json"]
+      "args": ["/home/max/notes/memes/accounting.json"]
     },
     "accounting": {
       "command": "accounting-mcp",
