@@ -54,6 +54,24 @@ pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], 
             Span::styled(format!("{:<8} ", e.status), bg.fg(status_color)),
             Span::styled(format!("{:>12.2} SEK", e.total_amount), bg.fg(HIGHLIGHT_TEXT)),
         ]));
+
+        if is_selected {
+            for line in &e.lines {
+                let (side, amt) = if !line.debit_amount.is_zero() {
+                    ("DR", line.debit_amount)
+                } else {
+                    ("CR", line.credit_amount)
+                };
+                let side_color = if side == "DR" { Color::Cyan } else { Color::Yellow };
+                lines.push(Line::from(vec![
+                    Span::raw("    "),
+                    Span::styled(format!("{:<3}", side), Style::default().fg(side_color)),
+                    Span::styled(format!("{:>6}  ", line.account_number), Style::default().fg(LABEL_TEXT)),
+                    Span::styled(format!("{:<32}", truncate(&line.account_name, 32)), Style::default().fg(NORMAL_TEXT)),
+                    Span::styled(format!("{:>12.2}", amt), Style::default().fg(HIGHLIGHT_TEXT)),
+                ]));
+            }
+        }
     }
 
     lines.extend(render_scroll_indicators(false, 0, info.show_below_indicator, info.items_below, "entry"));
