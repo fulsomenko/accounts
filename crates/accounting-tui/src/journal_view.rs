@@ -132,9 +132,11 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
         );
         let name_color = if !line.account.is_empty() && line.resolved_name.is_none() { Color::Red } else { LABEL_TEXT };
 
-        let balance_str = line.account.parse::<u32>().ok()
+        let balance_spans: Vec<Span> = match line.account.parse::<u32>().ok()
             .and_then(|num| balances.iter().find(|b| b.account_number == num))
-            .map(|b| {
+        {
+            None => vec![],
+            Some(b) => {
                 let current = b.current_balance;
                 match line.amount.parse::<Decimal>() {
                     Ok(amt) if amt > Decimal::ZERO => {
@@ -142,14 +144,19 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
                             Side::Debit => current + amt,
                             Side::Credit => current - amt,
                         };
-                        format!("balance: {:.2} → {:.2}", current, projected)
+                        let proj_color = if projected >= Decimal::ZERO { HIGHLIGHT_TEXT } else { Color::Red };
+                        vec![
+                            Span::styled(format!("{:.2}", current), Style::default().fg(LABEL_TEXT)),
+                            Span::styled(" → ", Style::default().fg(LABEL_TEXT)),
+                            Span::styled(format!("{:.2}", projected), Style::default().fg(proj_color)),
+                        ]
                     }
-                    _ => format!("balance: {:.2}", current),
+                    _ => vec![Span::styled(format!("{:.2}", current), Style::default().fg(LABEL_TEXT))],
                 }
-            })
-            .unwrap_or_default();
+            }
+        };
 
-        lines.push(Line::from(vec![
+        let mut row = vec![
             Span::raw("  "),
             Span::styled(format!("{:<8}", line.account), acct_style),
             if acct_active { Span::styled("█", acct_style) } else { Span::raw("  ") },
@@ -158,8 +165,9 @@ pub fn render_journal_create(f: &mut Frame, area: Rect, form: &JournalCreateForm
             Span::styled(format!("{:<12}", line.amount), amt_style),
             if amt_active { Span::styled("█", amt_style) } else { Span::raw("  ") },
             Span::styled(format!("  {:<30}", truncate(resolved, 30)), Style::default().fg(name_color)),
-            Span::styled(balance_str, Style::default().fg(LABEL_TEXT)),
-        ]));
+        ];
+        row.extend(balance_spans);
+        lines.push(Line::from(row));
 
         // Inline account suggestions for this line
         if acct_active && form.has_suggestions() {
