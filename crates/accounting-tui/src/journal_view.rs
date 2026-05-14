@@ -22,25 +22,30 @@ pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], 
 
     let mut lines: Vec<Line> = Vec::new();
 
-    if let Some(form) = wip {
-        let desc = if form.description.is_empty() { "(no description)" } else { &form.description };
-        lines.push(Line::from(vec![
-            Span::styled(format!("{:<10} ", "[WIP]"), Style::default().fg(Color::Yellow)),
-            Span::styled(format!("{:<12} ", form.date), Style::default().fg(LABEL_TEXT)),
-            Span::styled(format!("{:<35}", truncate(desc, 35)), Style::default().fg(LABEL_TEXT)),
-            Span::styled("in progress  ", Style::default().fg(Color::Yellow)),
-            Span::styled(format!("DR {:.2} / CR {:.2}", form.debit_total(), form.credit_total()), Style::default().fg(LABEL_TEXT)),
-        ]));
-        lines.push(Line::from(Span::styled("  (press n to resume)", Style::default().fg(LABEL_TEXT))));
-        lines.push(Line::raw(""));
-    }
-
     lines.extend(render_scroll_indicators(info.show_above_indicator, info.items_above, false, 0, "entry"));
 
     for idx in &info.visible_indices {
-        let e = &entries[*idx];
         let is_selected = list.get_selected_index() == Some(*idx);
         let bg = if is_selected { Style::default().bg(SELECTED_BG) } else { Style::default() };
+
+        if wip.is_some() && *idx == 0 {
+            let form = wip.unwrap();
+            let desc = if form.description.is_empty() { "(no description)" } else { &form.description };
+            lines.push(Line::from(vec![
+                Span::styled(format!("{:<10} ", "[WIP]"), bg.fg(Color::Yellow)),
+                Span::styled(format!("{:<12} ", form.date), bg.fg(LABEL_TEXT)),
+                Span::styled(format!("{:<35}", truncate(desc, 35)), bg.fg(LABEL_TEXT)),
+                Span::styled("in progress  ", bg.fg(Color::Yellow)),
+                Span::styled(format!("DR {:.2} / CR {:.2}", form.debit_total(), form.credit_total()), bg.fg(LABEL_TEXT)),
+            ]));
+            if is_selected {
+                lines.push(Line::from(Span::styled("    (press n to resume)", Style::default().fg(LABEL_TEXT))));
+            }
+            continue;
+        }
+
+        let entry_idx = if wip.is_some() { idx - 1 } else { *idx };
+        let e = &entries[entry_idx];
         let status_color = match e.status.to_string().as_str() {
             "draft" => Color::Yellow,
             "posted" => Color::Green,
@@ -75,7 +80,7 @@ pub fn render_journal_list(f: &mut Frame, area: Rect, entries: &[JournalEntry], 
     }
 
     lines.extend(render_scroll_indicators(false, 0, info.show_below_indicator, info.items_below, "entry"));
-    if entries.is_empty() {
+    if entries.is_empty() && wip.is_none() {
         lines.push(Line::from(Span::styled("  No journal entries", Style::default().fg(LABEL_TEXT))));
     }
     f.render_widget(List::new(lines.into_iter().map(ListItem::new).collect::<Vec<_>>()).block(panel.block()), area);

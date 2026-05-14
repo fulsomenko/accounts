@@ -141,12 +141,15 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                 }
                 KeyCode::Char('p') => {
                     if let Some(idx) = journal_list.get_selected_index() {
-                        let entry = &entries[idx];
-                        if entry.status.to_string() == "draft" {
-                            let _ = svc.post_journal_entry(entry.journal_id, "tui").await;
-                            let refreshed = svc.list_journal_entries().await.unwrap_or_default();
-                            journal_list.update_item_count(refreshed.len());
-                            mode = ViewMode::JournalList { entries: refreshed, wip: None };
+                        let entry_idx = if wip.is_some() { idx.wrapping_sub(1) } else { idx };
+                        if wip.is_none() || idx > 0 {
+                            let entry = &entries[entry_idx];
+                            if entry.status.to_string() == "draft" {
+                                let _ = svc.post_journal_entry(entry.journal_id, "tui").await;
+                                let refreshed = svc.list_journal_entries().await.unwrap_or_default();
+                                journal_list.update_item_count(refreshed.len());
+                                mode = ViewMode::JournalList { entries: refreshed, wip: None };
+                            }
                         }
                     }
                 }
@@ -176,6 +179,7 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                         } else {
                             let saved_form = form.clone();
                             let entries = svc.list_journal_entries().await.unwrap_or_default();
+                            journal_list.update_item_count(entries.len() + 1);
                             mode = ViewMode::JournalList { entries, wip: Some(saved_form) };
                         }
                     }
