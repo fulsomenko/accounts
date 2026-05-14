@@ -215,6 +215,9 @@ pub async fn run_with_service<S: accounting_persistence::StorageProvider>(
                     (KeyCode::Char('+'), _) => { form.add_line(); form.mode = FormMode::Normal; }
                     (KeyCode::Char('-'), _) => { form.remove_last_line(); form.mode = FormMode::Normal; }
                     // Insert mode input
+                    (KeyCode::Enter, _) if insert && form.has_suggestions() => {
+                        form.select_suggestion(); form.resolve_names(&accounts); form.mode = FormMode::Normal; form.focus_next();
+                    }
                     (KeyCode::Enter, _) if insert => {
                         form.mode = FormMode::Normal; form.clear_suggestions(); form.focus_next();
                     }
