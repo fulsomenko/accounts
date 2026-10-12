@@ -1,0 +1,24 @@
+[package]
+name = "accounting-backend-sqlite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SQLite AccountingBackend: relational schema, migrations, atomic posting"
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-backend.workspace = true
+async-trait.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+accounting-backend-memory = { workspace = true, features = ["test-helpers"] }
+tempfile.workspace = true
+tokio.workspace = true

@@ -5,6 +5,7 @@ members = [
     "crates/accounting-domain",
     "crates/accounting-backend",
     "crates/accounting-backend-memory",
+    "crates/accounting-backend-sqlite",
     "crates/accounting-persistence",
     "crates/accounting-service",
     "crates/accounting-tui",
@@ -24,6 +25,7 @@ accounting-core = { path = "crates/accounting-core" }
 accounting-domain = { path = "crates/accounting-domain" }
 accounting-backend = { path = "crates/accounting-backend" }
 accounting-backend-memory = { path = "crates/accounting-backend-memory" }
+accounting-backend-sqlite = { path = "crates/accounting-backend-sqlite" }
 accounting-persistence = { path = "crates/accounting-persistence" }
 accounting-service = { path = "crates/accounting-service" }
 accounting-tui = { path = "crates/accounting-tui", default-features = false }
@@ -37,6 +39,9 @@ kanban-tui = { git = "https://github.com/kanban-rs/kanban", rev = "36c2be4737f8b
 # Async runtime
 tokio = { version = "1.42", features = ["full"] }
 async-trait = "0.1"
+
+# SQLite
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
 
 # Error handling
 anyhow = "1.0"

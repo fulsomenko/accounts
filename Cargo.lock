@@ -29,6 +29,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "accounting-backend-sqlite"
+version = "0.1.0"
+dependencies = [
+ "accounting-backend",
+ "accounting-backend-memory",
+ "accounting-core",
+ "accounting-domain",
+ "async-trait",
+ "chrono",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "accounting-cli"
 version = "0.1.0"
 dependencies = [

@@ -51,6 +51,7 @@ No upward dependencies. No circular imports.
 | `accounting-domain` | Domain models (`Account`, `JournalEntry`, `LedgerTransaction`, ...), pure services (`JournalEntryService`, `VatCalculator`, `SieExportService`) |
 | `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
 | `accounting-backend-memory` | In-memory `AccountingBackend` (`MemoryBackend`, `MemoryBackendFactory`) and, behind feature `test-helpers`, the shared backend contract suite (`backend_contract_tests!`) |
+| `accounting-backend-sqlite` | SQLite `AccountingBackend` (`SqliteBackend`, `SqliteBackendFactory`): relational schema, ordered migrations recorded in `schema_migrations`, atomic posting in `BEGIN IMMEDIATE` transactions, immutability enforced by triggers |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
 | `accounting-cli` | `accounting` binary — account/journal/report/vat/sie subcommands |
@@ -112,6 +113,14 @@ Pure, side-effect-free business logic.
 - **Models**: `Account`, `AccountBalance`, `JournalEntry`, `JournalEntryLine`, `LedgerTransaction`, `FiscalYear`, `PeriodLock`, `VatTransaction`, `SieDocument`, ...
 - **Services**: `JournalEntryService::create()` / `create_reversal()`, `VatCalculator::determine_vat_code()` / `vat_from_gross()` / `vat_from_net()`, `SieExportService::generate_sie4()` / `serialize_sie4()`
 - **Constants**: `default_bas_accounts()` — 35+ standard BAS account definitions
+
+### `accounting-backend-sqlite`
+Relational SQLite storage for the `AccountingBackend` port.
+
+- Schema in `src/schema.sql` (migration 1), applied once and recorded in `schema_migrations`; a database newer than the binary is refused
+- Every write runs in `BEGIN IMMEDIATE` on a 4-connection WAL pool with `synchronous = FULL`
+- Triggers reject edits and deletes of posted vouchers, voucher lines and audit events
+- Runs the shared contract suite from `accounting-backend-memory` against a tempfile database
 
 ### `accounting-persistence`
 Repository traits and snapshot-based storage.
