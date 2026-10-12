@@ -4,6 +4,7 @@ pub mod audit;
 pub mod bas_accounts;
 pub mod chart;
 pub mod clock;
+pub mod closing;
 pub mod codes;
 pub mod expense;
 pub mod fiscal_year;
