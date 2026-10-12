@@ -1,8 +1,9 @@
 use accounting_domain::settings::VatPeriod;
+use accounting_domain::voucher::VoucherLine;
 use accounting_domain::{AccountNumber, Amount, OrgNumber, SeriesCode};
 use accounting_service::{
     default_registry, open_context, AccountFilter, AccountingContext, AccountingOperations,
-    InitCompany,
+    InitCompany, NewDraft,
 };
 use accounting_tui::App;
 use chrono::{Datelike, NaiveDate};
@@ -174,16 +175,128 @@ async fn test_enter_on_draft_resumes_form_and_ctrl_s_updates_it() {
     assert_eq!(app.drafts()[0].lines.len(), 2);
 }
 
+fn screen(app: &App) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+    terminal.draw(|f| app.render(f)).unwrap();
+    let buffer = terminal.backend().buffer();
+    (0..40)
+        .flat_map(|y| (0..120).map(move |x| (x, y)))
+        .map(|(x, y)| buffer[(x, y)].symbol().to_string())
+        .collect()
+}
+
+fn line(n: u16, credit: bool, amount: &str) -> VoucherLine {
+    let amount: Amount = amount.parse().unwrap();
+    if credit {
+        VoucherLine::credit(account(n), amount)
+    } else {
+        VoucherLine::debit(account(n), amount)
+    }
+}
+
+async fn post_fixture(ctx: &AccountingContext) {
+    let vouchers = [
+        (
+            "Aktiekapital",
+            vec![line(1930, false, "25000"), line(2081, true, "25000")],
+        ),
+        (
+            "Bankavgift",
+            vec![line(6570, false, "100"), line(1930, true, "100")],
+        ),
+        (
+            "Inkop",
+            vec![
+                line(6540, false, "800"),
+                line(2640, false, "200"),
+                line(1930, true, "1000"),
+            ],
+        ),
+    ];
+    for (description, lines) in vouchers {
+        let input = NewDraft {
+            series: None,
+            date: ctx.today(),
+            description: description.to_string(),
+            lines,
+            underlag: Vec::new(),
+        };
+        let (draft, _) = ctx.create_draft(input).await.unwrap();
+        ctx.post_draft(draft.id).await.unwrap();
+    }
+}
+
 #[tokio::test]
-async fn test_reports_tab_without_current_fiscal_year_shows_status_error() {
+async fn test_views_load_against_memory_backend() {
+    let ctx = open().await;
+    init_with_first_year(&ctx, ctx.today().year()).await;
+    post_fixture(&ctx).await;
+    let mut app = App::new(Arc::new(ctx)).await;
+    let steps = [
+        (KeyCode::Char('3'), "Saldobalans"),
+        (KeyCode::Tab, "Resultaträkning"),
+        (KeyCode::Tab, "Balansräkning"),
+        (KeyCode::Tab, "Moms"),
+        (KeyCode::Char('4'), "Räkenskapsår"),
+    ];
+    for (code, title) in steps {
+        press(&mut app, code).await;
+        assert_eq!(app.status_message(), None, "after {code:?}");
+        let screen = screen(&app);
+        assert!(screen.contains(title), "after {code:?} expected {title}");
+    }
+    press(&mut app, KeyCode::Char('1')).await;
+    let index = app
+        .accounts()
+        .iter()
+        .position(|a| a.number == account(1930))
+        .unwrap();
+    for _ in 0..index {
+        press(&mut app, KeyCode::Char('j')).await;
+    }
+    press(&mut app, KeyCode::Enter).await;
+    assert_eq!(app.status_message(), None);
+    assert!(screen(&app).contains("Huvudbok 1930"));
+}
+
+#[tokio::test]
+async fn test_key_4_opens_fiscal_years_view() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('4')).await;
+    let screen = screen(&app);
+    assert!(screen.contains("Räkenskapsår"));
+    assert!(screen.contains("Öppet"));
+    assert!(screen.contains("[4] Räkenskapsår"));
+}
+
+#[tokio::test]
+async fn test_reports_tab_outside_any_fiscal_year_opens_latest_year() {
     let ctx = open().await;
     init_with_first_year(&ctx, 2020).await;
     let mut app = App::new(Arc::new(ctx)).await;
     press(&mut app, KeyCode::Char('3')).await;
-    assert!(app
-        .status_message()
-        .unwrap()
-        .contains("no fiscal year contains"));
+    assert_eq!(app.status_message(), None);
+    assert!(screen(&app).contains("2020-01-01..2020-12-31"));
+}
+
+#[tokio::test]
+async fn test_period_popup_captures_digits_and_q() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('3')).await;
+    press(&mut app, KeyCode::Tab).await;
+    press(&mut app, KeyCode::Tab).await;
+    press(&mut app, KeyCode::Char('d')).await;
+    type_text(&mut app, "3q").await;
+    assert!(!app.should_quit());
+    let screen = screen(&app);
+    assert!(screen.contains("As-of date"));
+    assert!(screen.contains("3q_"));
+    press(&mut app, KeyCode::Esc).await;
+    assert!(screen_contains(&app, "Balansräkning"));
+}
+
+fn screen_contains(app: &App, needle: &str) -> bool {
+    screen(app).contains(needle)
 }
 
 #[tokio::test]

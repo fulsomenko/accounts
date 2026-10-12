@@ -1,12 +1,12 @@
 use super::form_keys::{handle_form_key, FormOutcome};
-use super::state::{ReportTab, ViewMode};
+use super::state::ViewMode;
 use super::App;
 use crate::voucher_form::VoucherForm;
 use crossterm::event::{KeyCode, KeyEvent};
 use kanban_tui::events::should_quit;
 use kanban_view::ListComponent;
 
-fn navigate(list: &mut ListComponent, down: bool, viewport: usize) {
+pub(super) fn navigate(list: &mut ListComponent, down: bool, viewport: usize) {
     if down {
         list.navigate_down();
     } else {
@@ -29,6 +29,10 @@ impl App {
             self.on_form(key).await;
             return;
         }
+        if self.captures_input() {
+            self.on_view_key(key).await;
+            return;
+        }
         if should_quit(&key) {
             self.should_quit = true;
             return;
@@ -38,9 +42,10 @@ impl App {
         }
         match &self.mode {
             ViewMode::ChartOfAccounts => self.on_accounts(key.code).await,
-            ViewMode::Huvudbok { .. } => self.on_huvudbok(key.code),
             ViewMode::Vouchers { .. } => self.on_vouchers(key.code).await,
-            ViewMode::Reports { .. } => self.on_reports(key.code).await,
+            ViewMode::Huvudbok { .. } | ViewMode::Reports { .. } | ViewMode::FiscalYears { .. } => {
+                self.on_view_key(key).await
+            }
             ViewMode::VoucherEdit(_) => {}
         }
     }
@@ -50,6 +55,7 @@ impl App {
             KeyCode::Char('1') => self.mode = ViewMode::ChartOfAccounts,
             KeyCode::Char('2') => self.open_vouchers(),
             KeyCode::Char('3') => self.open_reports().await,
+            KeyCode::Char('4') => self.open_fiscal_years().await,
             _ => return false,
         }
         true
@@ -77,17 +83,6 @@ impl App {
         }
     }
 
-    fn on_huvudbok(&mut self, code: KeyCode) {
-        let viewport = self.viewport_height;
-        if let Some(down) = nav_direction(code) {
-            navigate(&mut self.lists.huvudbok, down, viewport);
-            return;
-        }
-        if matches!(code, KeyCode::Esc | KeyCode::Backspace) {
-            self.mode = ViewMode::ChartOfAccounts;
-        }
-    }
-
     async fn on_vouchers(&mut self, code: KeyCode) {
         let viewport = self.viewport_height;
         if let Some(down) = nav_direction(code) {
@@ -110,36 +105,6 @@ impl App {
             _ => None,
         };
         self.mode = ViewMode::VoucherEdit(wip.unwrap_or_else(|| VoucherForm::new(today)));
-    }
-
-    async fn on_reports(&mut self, code: KeyCode) {
-        let viewport = self.viewport_height;
-        if let Some(down) = nav_direction(code) {
-            navigate(&mut self.lists.report, down, viewport);
-            return;
-        }
-        match code {
-            KeyCode::Char('v') => self.toggle_report_tab().await,
-            KeyCode::Esc => self.mode = ViewMode::ChartOfAccounts,
-            _ => {}
-        }
-    }
-
-    async fn toggle_report_tab(&mut self) {
-        let ViewMode::Reports { tab } = &self.mode else {
-            return;
-        };
-        let next = match tab {
-            ReportTab::Saldobalans => {
-                if self.data.moms.is_none() {
-                    self.load_moms().await;
-                }
-                ReportTab::Moms
-            }
-            ReportTab::Moms => ReportTab::Saldobalans,
-        };
-        self.mode = ViewMode::Reports { tab: next };
-        self.sync_counts();
     }
 
     async fn on_form(&mut self, key: KeyEvent) {

@@ -170,7 +170,18 @@ Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidatio
 
 Flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`), `--actor <name>` (recorded as `posted_by`, env `ACCOUNTING_ACTOR`, default `tui`).
 
-Keybindings: `1`/`2`/`3` switch tabs (accounts, vouchers, reports), `j`/`k` scroll, `Enter` on an account opens its huvudbok, `n` starts a voucher form, `Ctrl-S` in the form saves a draft (it never posts), `Enter`/`e` on a draft resumes it, `P` posts the selected draft, `v` toggles saldobalans and moms in reports, `q` quits.
+Tabs: `1` Konton, `2` Verifikationer, `3` Rapporter, `4` Räkenskapsår; `q` quits. Keybindings live in `src/keymap.rs`; the footer is generated from it and `test_every_hint_is_handled_by_its_reducer` pins each hint to its reducer.
+
+| View | Keys |
+|---|---|
+| Konton | `j/k` scroll, `Enter` huvudbok for the selected account |
+| Huvudbok | `j/k` scroll, `[`/`]` previous/next fiscal year, `d` custom range (`YYYY-MM-DD..YYYY-MM-DD`), `Esc` back |
+| Rapporter | `Tab`/`BackTab` next/previous report (Saldobalans, Resultaträkning, Balansräkning, Moms), `j/k` scroll, `[`/`]` previous/next fiscal year, as-of year or VAT period, `Esc` back |
+| Balansräkning | as Rapporter, plus `d` custom as-of date (`YYYY-MM-DD`) |
+| Räkenskapsår | `j/k` scroll; read-only list with status and `locked_through` |
+| Verifikationer | `j/k` scroll, `n` starts a voucher form, `Enter`/`e` resumes a draft, `P` posts the selected draft, `Ctrl-S` in the form saves a draft (it never posts) |
+
+Display logic lives in pure view models under `src/views/` (a `ReportTable` of strings), tested without a terminal.
 
 ### `accounting-mcp`
 MCP server using `rmcp` 0.11 with stdio transport.

@@ -1,11 +1,9 @@
+use crate::views::{FiscalYearsState, HuvudbokState, ReportsState};
 use crate::voucher_form::VoucherForm;
 use accounting_domain::chart::Account;
-use accounting_domain::moms::Momsdeklaration;
-use accounting_domain::period::FiscalYear;
-use accounting_domain::reports::{Balances, Huvudbok, Saldobalans};
+use accounting_domain::reports::Balances;
 use accounting_domain::settings::CompanySettings;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher};
-use accounting_domain::AccountNumber;
 use kanban_view::ListComponent;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -13,12 +11,7 @@ pub(crate) enum Tab {
     Accounts,
     Vouchers,
     Reports,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ReportTab {
-    Saldobalans,
-    Moms,
+    FiscalYears,
 }
 
 #[derive(Default)]
@@ -28,24 +21,15 @@ pub(crate) struct AppData {
     pub balances: Option<Balances>,
     pub drafts: Vec<DraftVoucher>,
     pub posted: Vec<PostedVoucher>,
-    pub current_year: Option<FiscalYear>,
-    pub saldobalans: Option<Saldobalans>,
-    pub moms: Option<Momsdeklaration>,
 }
 
 pub(crate) enum ViewMode {
     ChartOfAccounts,
-    Huvudbok {
-        account: AccountNumber,
-        rows: Huvudbok,
-    },
-    Vouchers {
-        wip: Option<VoucherForm>,
-    },
+    Huvudbok { state: Box<HuvudbokState> },
+    Vouchers { wip: Option<VoucherForm> },
     VoucherEdit(VoucherForm),
-    Reports {
-        tab: ReportTab,
-    },
+    Reports { state: Box<ReportsState> },
+    FiscalYears { state: FiscalYearsState },
 }
 
 pub(crate) struct Lists {

@@ -5,6 +5,7 @@ mod load;
 mod refresh;
 pub(crate) mod state;
 pub(crate) mod terminal;
+mod view_keys;
 
 use crate::status_line::StatusLine;
 use accounting_domain::chart::Account;

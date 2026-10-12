@@ -1,4 +1,6 @@
+use super::state::ViewMode;
 use super::App;
+use crate::views::LoadRequest;
 use accounting_service::Invalidation;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,7 +10,7 @@ pub(crate) struct ReloadPlan {
     pub balances: bool,
     pub drafts: bool,
     pub posted: bool,
-    pub current_year: bool,
+    pub fiscal_years: bool,
     pub reports: bool,
     pub huvudbok: bool,
 }
@@ -31,7 +33,7 @@ pub(crate) fn reload_plan(inv: Invalidation) -> ReloadPlan {
         balances: accounts || posted,
         drafts,
         posted,
-        current_year: fiscal_years,
+        fiscal_years,
         reports: posted || accounts || fiscal_years || settings,
         huvudbok: posted,
     }
@@ -43,12 +45,7 @@ impl App {
     pub(crate) async fn apply(&mut self, inv: Invalidation) {
         let plan = reload_plan(inv);
         self.reload_entities(plan).await;
-        if plan.reports {
-            self.reload_loaded_reports().await;
-        }
-        if plan.huvudbok {
-            self.reload_huvudbok().await;
-        }
+        self.reload_open_view(plan).await;
         self.sync_counts();
     }
 
@@ -58,9 +55,6 @@ impl App {
         }
         if plan.accounts {
             self.load_accounts().await;
-        }
-        if plan.current_year {
-            self.load_current_year().await;
         }
         if plan.drafts {
             self.load_drafts().await;
@@ -73,13 +67,17 @@ impl App {
         }
     }
 
-    async fn reload_loaded_reports(&mut self) {
-        if self.data.saldobalans.is_some() {
-            self.load_saldobalans().await;
-        }
-        if self.data.moms.is_some() {
-            self.load_moms().await;
-        }
+    /// Re-runs the open report view's last request when the plan names it.
+    async fn reload_open_view(&mut self, plan: ReloadPlan) {
+        let request = match &self.mode {
+            ViewMode::Reports { state } if plan.reports => state.last.clone(),
+            ViewMode::Huvudbok { state } if plan.huvudbok => state.last.clone(),
+            ViewMode::FiscalYears { .. } if plan.fiscal_years || plan.settings => {
+                Some(LoadRequest::FiscalYears)
+            }
+            _ => None,
+        };
+        self.load_request(request).await;
     }
 }
 
@@ -134,12 +132,12 @@ mod tests {
     }
 
     #[test]
-    fn test_reload_plan_fiscal_years_reloads_current_year_and_reports() {
+    fn test_reload_plan_fiscal_years_reloads_fiscal_years_view_and_reports() {
         let plan = reload_plan(Invalidation::fiscal_years());
         assert_eq!(
             plan,
             ReloadPlan {
-                current_year: true,
+                fiscal_years: true,
                 reports: true,
                 ..none()
             }
@@ -154,7 +152,7 @@ mod tests {
             balances: false,
             drafts: false,
             posted: false,
-            current_year: false,
+            fiscal_years: false,
             reports: false,
             huvudbok: false,
         };
