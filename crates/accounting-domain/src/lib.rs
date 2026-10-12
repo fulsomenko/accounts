@@ -1,5 +1,6 @@
 pub mod account;
 pub mod account_number;
+pub mod audit;
 pub mod bas_accounts;
 pub mod chart;
 pub mod clock;
@@ -28,6 +29,7 @@ pub mod voucher;
 
 pub use account::{Account, AccountBalance, AccountType};
 pub use account_number::{AccountClass, AccountNumber};
+pub use audit::{AuditEvent, AuditEventId, AuditKind};
 pub use bas_accounts::default_bas_accounts;
 pub use clock::{Clock, FixedClock};
 pub use codes::{SeriesCode, SruCode};
