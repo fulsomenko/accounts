@@ -13,8 +13,10 @@ pub mod ledger;
 pub mod moms;
 pub mod org_number;
 pub mod payment;
+pub mod period;
 pub mod period_lock;
 pub mod services;
+pub mod settings;
 pub mod sie;
 pub mod vat;
 
@@ -39,8 +41,10 @@ pub use ledger::{
 pub use moms::{MomsRuta, VatCode};
 pub use org_number::OrgNumber;
 pub use payment::{Currency, PaymentProcessor, PaymentStatus, PaymentTransaction, ProcessorFee};
+pub use period::{date_is_postable, postable_year, FiscalYearError, NotPostable};
 pub use period_lock::{PeriodLock, PeriodLockStatus};
 pub use services::{JournalEntryService, SieExportService, VatCalculator};
+pub use settings::{CompanySettings, SettingsError, VatPeriod};
 pub use sie::{
     ChartType, SieAccount, SieAccountType, SieBalance, SieDocument, SieEncoding,
     SieTransactionLine, SieVersion, SieVoucher,
