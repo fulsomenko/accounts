@@ -12,6 +12,7 @@ pub mod income;
 pub mod journal_entry;
 pub mod ledger;
 pub mod moms;
+pub mod money;
 pub mod org_number;
 pub mod payment;
 pub mod period;
@@ -40,6 +41,7 @@ pub use ledger::{
     TrialBalanceLine,
 };
 pub use moms::{MomsRuta, VatCode};
+pub use money::Amount;
 pub use org_number::OrgNumber;
 pub use payment::{Currency, PaymentProcessor, PaymentStatus, PaymentTransaction, ProcessorFee};
 pub use period::{date_is_postable, postable_year, FiscalYearError, NotPostable};
