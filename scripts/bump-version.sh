@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CRATES=(
-  "crates/accounting-core"
-  "crates/accounting-domain"
-  "crates/accounting-persistence"
-  "crates/accounting-service"
-  "crates/accounting-tui"
-  "crates/accounting-cli"
-  "crates/accounting-mcp"
-)
-
 BUMP_TYPE="${1:-patch}"
 
 if [[ ! "$BUMP_TYPE" =~ ^(patch|minor|major)$ ]]; then
@@ -18,11 +8,7 @@ if [[ ! "$BUMP_TYPE" =~ ^(patch|minor|major)$ ]]; then
   exit 1
 fi
 
-echo "Bumping $BUMP_TYPE version for all accounting crates..."
-
-for crate in "${CRATES[@]}"; do
-  echo "  Bumping $crate..."
-  (cd "$crate" && cargo set-version --bump "$BUMP_TYPE")
-done
+echo "Bumping $BUMP_TYPE version for the workspace..."
+cargo set-version --workspace --bump "$BUMP_TYPE"
 
 echo "Done. Run 'cargo build --workspace' to verify."

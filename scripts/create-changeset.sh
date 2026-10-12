@@ -5,7 +5,7 @@ CHANGESET_DIR=".changeset"
 mkdir -p "$CHANGESET_DIR"
 
 # Generate a unique ID
-ID=$(date +%s)-$(head -c 4 /dev/urandom | xxd -p)
+ID=$(date +%s)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
 FILE="$CHANGESET_DIR/$ID.md"
 
 echo "Creating changeset: $FILE"

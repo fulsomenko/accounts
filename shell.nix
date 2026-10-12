@@ -12,6 +12,7 @@ pkgs.mkShell {
     sqlite
     pkg-config
     openssl
+    jq
   ];
 
   RUST_LOG = "info";

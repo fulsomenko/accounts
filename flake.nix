@@ -20,9 +20,11 @@
           inherit pkgs rustToolchain;
         };
 
-        packages.default = import ./default.nix {
-          inherit pkgs rustToolchain;
-        };
+        packages =
+          let
+            accounting = import ./default.nix { inherit pkgs rustToolchain; };
+          in
+          accounting // { default = accounting.cli; };
       }
     );
 }

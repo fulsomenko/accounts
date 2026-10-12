@@ -30,6 +30,5 @@ Brief description of the change.
 ## Release flow
 
 1. Accumulate changesets on feature branches
-2. On merge to `master`: `./scripts/bump-version.sh` reads changesets and bumps crate versions
+2. On merge to `master`: `./scripts/bump-version.sh` bumps the shared workspace version once
 3. `./scripts/aggregate-changelog.sh` prepends entries to `CHANGELOG.md`
-4. `./scripts/publish-crates.sh` publishes all crates in dependency order

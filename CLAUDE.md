@@ -61,7 +61,7 @@ The project uses **Nix** for a reproducible development environment:
 
 ```bash
 nix develop          # enter dev shell (provides rustup, cargo-watch, bacon, cargo-tarpaulin, ...)
-nix build            # build the accounting-cli release binary via default.nix
+nix build .#cli      # also .#tui, .#mcp; .#default is the CLI
 ```
 
 kanban crates come from `https://github.com/kanban-rs/kanban` pinned by `rev` in the root `Cargo.toml`; bump the rev in all four lines at once and commit the regenerated `Cargo.lock`.
@@ -234,8 +234,4 @@ To bump versions:
 ./scripts/bump-version.sh
 ```
 
-To publish all crates in dependency order:
-
-```bash
-./scripts/publish-crates.sh
-```
+Crates are not published to crates.io (they depend on kanban by git rev); releases are the nix packages.

@@ -1,31 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CRATES=(
-  "accounting-core"
-  "accounting-domain"
-  "accounting-persistence"
-  "accounting-service"
-  "accounting-tui"
-  "accounting-cli"
-  "accounting-mcp"
-)
-
 echo "=== Release Validation ==="
 
 echo ""
 echo "1. Checking workspace builds cleanly..."
-cargo build --workspace
+cargo build --workspace --locked
 echo "   OK"
 
 echo ""
 echo "2. Running full test suite..."
-cargo test --workspace
+cargo test --workspace --locked
 echo "   OK"
 
 echo ""
-echo "3. Running clippy (pedantic)..."
-cargo clippy --all-targets --all-features -- -D warnings
+echo "3. Running clippy..."
+cargo clippy --all-targets --all-features --locked -- -D warnings
 echo "   OK"
 
 echo ""
@@ -35,11 +25,8 @@ echo "   OK"
 
 echo ""
 echo "5. Checking crate versions..."
-for crate in "${CRATES[@]}"; do
-  version=$(cargo metadata --no-deps --format-version 1 \
-    | jq -r ".packages[] | select(.name == \"$crate\") | .version")
-  echo "   $crate = $version"
-done
+cargo metadata --no-deps --format-version 1 --locked \
+  | jq -r '.packages[] | "   \(.name) = \(.version)"'
 
 echo ""
 echo "=== All checks passed. Ready to publish. ==="
