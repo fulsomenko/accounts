@@ -2,11 +2,7 @@
   "mcpServers": {
     "kanban": {
       "command": "kanban-mcp",
-      "args": ["/home/max/notes/memes/accounting.json"]
-    },
-    "accounting": {
-      "command": "accounting-mcp",
-      "args": ["/home/max/memes/accounting/accounting.json"]
+      "args": ["/home/max/notes/memes/accounting.sqlite"]
     }
   }
 }
