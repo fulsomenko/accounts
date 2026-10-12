@@ -1,0 +1,47 @@
+#FLAGGA 0
+#PROGRAM "accounting" "0.1.0"
+#FORMAT PC8
+#GEN 20261012
+#SIETYP 4
+#FNAMN "Exempel AB"
+#ORGNR 556677-8899
+#KPTYP EUBAS97
+#RAR 0 20260101 20261231
+#KONTO 1510 "Kundfordringar"
+#SRU 1510 7251
+#KONTO 1930 "F”retagskonto"
+#SRU 1930 7281
+#KONTO 2081 "Aktiekapital"
+#SRU 2081 7301
+#KONTO 2610 "Utg†ende moms 25 %"
+#SRU 2610 7369
+#KONTO 3001 "F”rs„ljning inom Sverige 25 % moms"
+#SRU 3001 7410
+#KONTO 6570 "Bankkostnader"
+#SRU 6570 7513
+#UB 0 1930 37400.00
+#UB 0 2081 -25000.00
+#UB 0 2610 -2500.00
+#RES 0 3001 -10000.00
+#RES 0 6570 100.00
+#VER A 1 20260110 "Aktiekapital inbetalt" 20260111 "max"
+{
+#TRANS 1930 {} 25000.00
+#TRANS 2081 {} -25000.00
+}
+#VER A 2 20260201 "Bankavgift" 20260202 "max"
+{
+#TRANS 6570 {} 100.00
+#TRANS 1930 {} -100.00
+}
+#VER A 3 20260315 "Konsultarvode \"Faktura 1\"" 20260316 "max"
+{
+#TRANS 1510 {} 12500.00
+#TRANS 3001 {} -10000.00 "" "Konsulttj„nst mars"
+#TRANS 2610 {} -2500.00
+}
+#VER A 4 20260415 "Inbetalning kund" 20260416 "max"
+{
+#TRANS 1930 {} 12500.00
+#TRANS 1510 {} -12500.00
+}

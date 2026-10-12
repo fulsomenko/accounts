@@ -128,19 +128,13 @@ pub enum VatCommands {
 
 #[derive(Subcommand, Debug)]
 pub enum SieCommands {
-    /// Export accounting data to SIE4 format
+    /// Export one fiscal year as SIE 4E (CP437)
     Export {
-        /// Company name
-        #[arg(long)]
-        company: String,
-        /// Organisation number (optional)
-        #[arg(long)]
-        org_number: Option<String>,
-        /// Fiscal year (YYYY)
+        /// Fiscal year, named by the calendar year its end date falls in
         #[arg(long)]
         year: i32,
-        /// Output file path
-        #[arg(short, long, default_value = "export.sie")]
+        /// Output file
+        #[arg(short, long, default_value = "export.se")]
         output: PathBuf,
     },
 }

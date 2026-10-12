@@ -93,4 +93,7 @@ pub trait AccountingOperations: Send + Sync {
     async fn resultatrakning(&self, year: FiscalYearId) -> AccountingResult<ResultatRakning>;
     async fn balansrakning(&self, as_of: NaiveDate) -> AccountingResult<BalansRakning>;
     async fn momsdeklaration(&self, period: DateRange) -> AccountingResult<Momsdeklaration>;
+
+    /// SIE 4E export of one fiscal year as CP437 bytes.
+    async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>>;
 }

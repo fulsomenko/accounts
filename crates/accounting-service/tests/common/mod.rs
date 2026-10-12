@@ -79,3 +79,5 @@ pub fn rename(name: &str) -> SettingsUpdate {
         ..SettingsUpdate::default()
     }
 }
+
+pub mod worked_example;

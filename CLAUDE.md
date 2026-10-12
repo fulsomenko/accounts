@@ -112,7 +112,7 @@ Key exports: `AccountingError`, `AccountingResult<T>`, `Decimal`, `Uuid`, `Naive
 Pure, side-effect-free business logic.
 
 - **Models**: `Account`, `AccountBalance`, `JournalEntry`, `JournalEntryLine`, `LedgerTransaction`, `FiscalYear`, `PeriodLock`, `VatTransaction`, `SieDocument`, ...
-- **Services**: `JournalEntryService::create()` / `create_reversal()`, `VatCalculator::determine_vat_code()` / `vat_from_gross()` / `vat_from_net()`, `SieExportService::generate_sie4()` / `serialize_sie4()`
+- **Services**: `JournalEntryService::create()` / `create_reversal()`, `VatCalculator::determine_vat_code()` / `vat_from_gross()` / `vat_from_net()`, `SieExportService::generate_sie4()` / `serialize_sie4()` (legacy), and `accounting_domain::sie4` (`build_sie4` / `write_sie4`, CP437 via `oem_cp`) behind `AccountingOperations::export_sie4`
 - **Constants**: `default_bas_accounts()` — 35+ standard BAS account definitions
 
 ### `accounting-backend-sqlite`

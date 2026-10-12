@@ -44,9 +44,7 @@ async fn dispatch(cmd: Commands, ctx: &AccountingContext) -> Result<()> {
         Commands::Voucher { cmd } => cmd::voucher::handle(cmd, ctx).await,
         Commands::Report { cmd } => cmd::report::handle(cmd, ctx).await,
         Commands::Vat { cmd } => handle_vat(cmd, ctx).await,
-        Commands::Sie { .. } => anyhow::bail!(
-            "sie export is not available on the new store yet; it returns with X1-sie4-export"
-        ),
+        Commands::Sie { cmd } => cmd::sie::handle(cmd, ctx).await,
     }
 }
 

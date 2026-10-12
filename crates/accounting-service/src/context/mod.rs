@@ -3,6 +3,7 @@ mod company;
 mod fiscal_years;
 mod queries;
 mod reports;
+mod sie;
 mod vouchers;
 
 use crate::inputs::{
@@ -258,5 +259,8 @@ impl AccountingOperations for AccountingContext {
     }
     async fn momsdeklaration(&self, period: DateRange) -> AccountingResult<Momsdeklaration> {
         self.momsdeklaration_impl(period).await
+    }
+    async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>> {
+        self.export_sie4_impl(year).await
     }
 }

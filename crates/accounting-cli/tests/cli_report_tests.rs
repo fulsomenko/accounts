@@ -1,7 +1,6 @@
 mod common;
 
 use common::{cli, create, initialized, post, post_simple, stdout_of};
-use predicates::str::contains;
 
 fn report(loc: &str, args: &[&str]) -> String {
     stdout_of(cli(loc).arg("report").args(args).assert().success())
@@ -147,14 +146,4 @@ fn test_cli_vat_report_box_48_from_debit_side() {
     );
     let line = out.lines().find(|l| l.contains("48")).unwrap();
     assert!(line.contains("250.00"), "{out}");
-}
-
-#[test]
-fn test_cli_sie_export_reports_not_available_until_x1() {
-    let (_dir, loc) = initialized();
-    cli(&loc)
-        .args(["sie", "export", "--company", "Test AB", "--year", "2026"])
-        .assert()
-        .failure()
-        .stderr(contains("X1-sie4-export"));
 }
