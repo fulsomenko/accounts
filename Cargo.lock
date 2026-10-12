@@ -3,6 +3,19 @@
 version = 4
 
 [[package]]
+name = "accounting-backend"
+version = "0.1.0"
+dependencies = [
+ "accounting-core",
+ "accounting-domain",
+ "async-trait",
+ "chrono",
+ "thiserror 2.0.18",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "accounting-cli"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,17 @@
+[package]
+name = "accounting-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Storage port for the accounting system: AccountingBackend, StorageError, backend registry"
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

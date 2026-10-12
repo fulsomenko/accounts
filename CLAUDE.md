@@ -28,6 +28,8 @@ accounting-core          <- error types, type aliases (AccountingError, Accounti
        |
 accounting-domain        <- pure domain models + business logic (no I/O)
        |
+accounting-backend       <- storage port: AccountingBackend traits, StorageError, backend registry
+       |
 accounting-persistence   <- repository traits + snapshot storage implementation
        |
 accounting-service       <- high-level service orchestration (AccountingService, ReportingService...)
@@ -47,6 +49,7 @@ No upward dependencies. No circular imports.
 |---|---|
 | `accounting-core` | `AccountingError` enum, `AccountingResult<T>` alias, re-exports `Decimal`, `Uuid`, `NaiveDate` |
 | `accounting-domain` | Domain models (`Account`, `JournalEntry`, `LedgerTransaction`, ...), pure services (`JournalEntryService`, `VatCalculator`, `SieExportService`) |
+| `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
 | `accounting-cli` | `accounting` binary — account/journal/report/vat/sie subcommands |

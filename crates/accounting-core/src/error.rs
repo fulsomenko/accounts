@@ -55,8 +55,20 @@ pub enum AccountingError {
     #[error("Serialization error: {0}")]
     SerializationError(String),
 
-    #[error("Storage unavailable")]
-    StorageUnavailable,
+    #[error("{entity} not found: {id}")]
+    NotFound { entity: String, id: String },
+
+    #[error("Storage conflict: {message}")]
+    StorageConflict { message: String },
+
+    #[error("Storage unavailable: {reason}")]
+    StorageUnavailable { reason: String },
+
+    #[error("Storage corrupt: {0}")]
+    StorageCorrupt(String),
+
+    #[error("Operation not supported by this backend: {operation}")]
+    StorageUnsupported { operation: String },
 
     // --- General ---
     #[error("Invalid input: {message}")]
@@ -107,5 +119,22 @@ mod tests {
             message: msg.into(),
         };
         assert!(err.to_string().contains(msg));
+    }
+
+    #[test]
+    fn test_storage_unavailable_displays_reason() {
+        let err = AccountingError::StorageUnavailable {
+            reason: "disk gone".into(),
+        };
+        assert_eq!(err.to_string(), "Storage unavailable: disk gone");
+    }
+
+    #[test]
+    fn test_not_found_displays_entity_and_id() {
+        let err = AccountingError::NotFound {
+            entity: "voucher".into(),
+            id: "42".into(),
+        };
+        assert_eq!(err.to_string(), "voucher not found: 42");
     }
 }
