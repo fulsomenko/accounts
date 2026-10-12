@@ -17,7 +17,8 @@ fn is_server_fault(e: &AccountingError) -> bool {
         | AccountingError::StorageUnavailable { .. }
         | AccountingError::StorageCorrupt(_)
         | AccountingError::StorageUnsupported { .. }
-        | AccountingError::Internal { .. } => true,
+        | AccountingError::Internal { .. }
+        | AccountingError::Remote { .. } => true,
         AccountingError::AccountNotFound { .. }
         | AccountingError::JournalEntryNotFound { .. }
         | AccountingError::LedgerTransactionNotFound { .. }
@@ -43,6 +44,15 @@ fn is_server_fault(e: &AccountingError) -> bool {
 mod tests {
     use super::*;
     use rmcp::model::ErrorCode;
+
+    #[test]
+    fn test_remote_error_maps_to_internal_error() {
+        let e = to_mcp_error(AccountingError::Remote {
+            code: "INTERNAL_ERROR".into(),
+            message: "internal server error".into(),
+        });
+        assert_eq!(e.code, ErrorCode::INTERNAL_ERROR);
+    }
 
     #[test]
     fn test_storage_unavailable_maps_to_internal_error() {

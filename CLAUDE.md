@@ -48,6 +48,7 @@ No upward dependencies. No circular imports.
 | Crate | Purpose |
 |---|---|
 | `accounting-core` | `AccountingError` enum, `AccountingResult<T>` alias, re-exports `Decimal`, `Uuid`, `NaiveDate` |
+| `accounting-api` | Wire-format DTOs, `ApiError`/`ErrorCode` and the `AccountingError` mapping shared by the HTTP server and client; `Amount` travels as a two-decimal string |
 | `accounting-domain` | Domain models (`Account`, `JournalEntry`, `LedgerTransaction`, ...), pure services (`JournalEntryService`, `VatCalculator`, `SieExportService`) |
 | `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
 | `accounting-backend-memory` | In-memory `AccountingBackend` (`MemoryBackend`, `MemoryBackendFactory`) and, behind feature `test-helpers`, the shared backend contract suite (`backend_contract_tests!`) |

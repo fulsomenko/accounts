@@ -3,6 +3,19 @@
 version = 4
 
 [[package]]
+name = "accounting-api"
+version = "0.1.0"
+dependencies = [
+ "accounting-core",
+ "accounting-domain",
+ "chrono",
+ "schemars",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
 name = "accounting-backend"
 version = "0.1.0"
 dependencies = [
@@ -78,6 +91,7 @@ dependencies = [
  "chrono",
  "rust_decimal",
  "serde",
+ "serde_json",
  "thiserror 2.0.18",
  "uuid",
 ]
@@ -2883,6 +2897,7 @@ dependencies = [
  "schemars_derive",
  "serde",
  "serde_json",
+ "uuid",
 ]
 
 [[package]]

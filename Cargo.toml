@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/accounting-core",
+    "crates/accounting-api",
     "crates/accounting-domain",
     "crates/accounting-backend",
     "crates/accounting-backend-memory",
@@ -22,6 +23,7 @@ description = "Swedish double-entry accounting system with MCP server and TUI"
 [workspace.dependencies]
 # Internal crates
 accounting-core = { path = "crates/accounting-core" }
+accounting-api = { path = "crates/accounting-api" }
 accounting-domain = { path = "crates/accounting-domain" }
 accounting-backend = { path = "crates/accounting-backend" }
 accounting-backend-memory = { path = "crates/accounting-backend-memory" }
