@@ -14,9 +14,10 @@ name = "accounting"
 path = "src/main.rs"
 
 [features]
-default = ["sqlite", "memory", "tui"]
+default = ["sqlite", "memory", "http", "tui"]
 sqlite = ["accounting-service/sqlite", "accounting-tui?/sqlite"]
 memory = ["accounting-service/memory", "accounting-tui?/memory"]
+http = ["accounting-service/http", "accounting-tui?/http"]
 tui = ["dep:accounting-tui"]
 
 [dependencies]

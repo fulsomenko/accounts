@@ -54,6 +54,7 @@ No upward dependencies. No circular imports.
 | `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
 | `accounting-backend-memory` | In-memory `AccountingBackend` (`MemoryBackend`, `MemoryBackendFactory`) and, behind feature `test-helpers`, the shared backend contract suite (`backend_contract_tests!`) |
 | `accounting-backend-sqlite` | SQLite `AccountingBackend` (`SqliteBackend`, `SqliteBackendFactory`): relational schema, ordered migrations recorded in `schema_migrations`, atomic posting in `BEGIN IMMEDIATE` transactions, immutability enforced by triggers |
+| `accounting-backend-http` | HTTP `AccountingBackend` (`HttpBackend`, `HttpBackendFactory`): forwards every port call to `accounting-server` with reqwest on the caller's runtime; claims `http(s)://` locators and records a compatibility notice at probe |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
 | `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie/ink2 subcommands |
@@ -126,6 +127,13 @@ Relational SQLite storage for the `AccountingBackend` port.
 - Every write runs in `BEGIN IMMEDIATE` on a 4-connection WAL pool with `synchronous = FULL`
 - Triggers reject edits and deletes of posted vouchers, voucher lines and audit events
 - Runs the shared contract suite from `accounting-backend-memory` against a tempfile database
+
+### `accounting-backend-http`
+HTTP storage for the `AccountingBackend` port, enabled through the `http` feature of `accounting-service` (on by default in the cli, tui and mcp).
+
+- Open a remote ledger: `accounting-tui --data http://127.0.0.1:5178`
+- `import_posted` is declined with `StorageUnsupported` because the server has no import route
+- Runs the shared contract suite against a live in-process `accounting-server`
 
 ### `accounting-persistence`
 Repository traits and snapshot-based storage.

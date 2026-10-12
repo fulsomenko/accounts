@@ -1,0 +1,27 @@
+[package]
+name = "accounting-backend-http"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AccountingBackend implementation backed by a remote accounting-server over HTTP"
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-api.workspace = true
+accounting-backend.workspace = true
+async-trait.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+accounting-server = { workspace = true, features = ["test-helpers"] }
+accounting-backend-memory = { workspace = true, features = ["test-helpers"] }
+accounting-backend-sqlite.workspace = true
+accounting-service.workspace = true
+axum.workspace = true
+tokio.workspace = true

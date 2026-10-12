@@ -19,12 +19,17 @@ pub async fn open_context(
 }
 
 /// A registry holding every backend compiled in, sqlite first, then memory.
-#[cfg_attr(not(any(feature = "sqlite", feature = "memory")), allow(unused_mut))]
+#[cfg_attr(
+    not(any(feature = "sqlite", feature = "memory", feature = "http")),
+    allow(unused_mut)
+)]
 pub fn default_registry() -> BackendRegistry {
     let mut registry = BackendRegistry::new();
     #[cfg(feature = "sqlite")]
     registry.register(Box::new(accounting_backend_sqlite::SqliteBackendFactory));
     #[cfg(feature = "memory")]
     registry.register(Box::new(accounting_backend_memory::MemoryBackendFactory));
+    #[cfg(feature = "http")]
+    registry.register(Box::new(accounting_backend_http::HttpBackendFactory));
     registry
 }

@@ -6,6 +6,7 @@ use accounting_domain::{AccountNumber, AuditEvent, CompanySettings, FiscalYearId
 use async_trait::async_trait;
 use uuid::Uuid;
 
+use crate::compatibility::CompatibilityNotice;
 use crate::filters::{AuditFilter, PostedFilter};
 use crate::posting::{CloseYearRequest, ImportItem, PostingMeta};
 
@@ -136,4 +137,8 @@ pub trait AccountingBackend:
     fn instance_id(&self) -> Uuid;
     /// Same string as the factory's `name()`: "memory", "sqlite", "http".
     fn backend_name(&self) -> &'static str;
+    /// Set by remote backends after `probe()` when the server is older than this client.
+    fn compatibility_notice(&self) -> Option<CompatibilityNotice> {
+        None
+    }
 }

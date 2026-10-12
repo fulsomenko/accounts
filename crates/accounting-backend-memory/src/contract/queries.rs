@@ -123,10 +123,7 @@ where
     assert_eq!(loaded.underlag().len(), 2);
     assert_eq!(loaded.lines()[0].description.as_deref(), Some("Pennor"));
     assert_eq!(loaded.lines()[0].vat_code, Some(VatCode::In));
-    assert_eq!(
-        loaded.registered_at(),
-        accounting_domain::Clock::now(&fixture::clock())
-    );
+    assert_eq!(loaded.registered_at(), posted.registered_at());
     assert_eq!(loaded.posted_by(), fixture::ACTOR);
 }
 

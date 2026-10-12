@@ -10,6 +10,7 @@ default = ["json", "sqlite", "memory"]
 json = ["dep:kanban-persistence-json"]
 sqlite = ["dep:accounting-backend-sqlite"]
 memory = ["dep:accounting-backend-memory"]
+http = ["dep:accounting-backend-http"]
 
 [dependencies]
 accounting-core.workspace = true
@@ -18,6 +19,7 @@ accounting-persistence.workspace = true
 accounting-backend.workspace = true
 accounting-backend-sqlite = { workspace = true, optional = true }
 accounting-backend-memory = { workspace = true, optional = true }
+accounting-backend-http = { workspace = true, optional = true }
 kanban-persistence.workspace = true
 kanban-persistence-json = { workspace = true, optional = true }
 tokio.workspace = true

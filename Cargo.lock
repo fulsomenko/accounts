@@ -29,6 +29,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "accounting-backend-http"
+version = "0.1.0"
+dependencies = [
+ "accounting-api",
+ "accounting-backend",
+ "accounting-backend-memory",
+ "accounting-backend-sqlite",
+ "accounting-core",
+ "accounting-domain",
+ "accounting-server",
+ "accounting-service",
+ "async-trait",
+ "axum",
+ "chrono",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "accounting-backend-memory"
 version = "0.1.0"
 dependencies = [
@@ -184,6 +207,7 @@ name = "accounting-service"
 version = "0.1.0"
 dependencies = [
  "accounting-backend",
+ "accounting-backend-http",
  "accounting-backend-memory",
  "accounting-backend-sqlite",
  "accounting-core",

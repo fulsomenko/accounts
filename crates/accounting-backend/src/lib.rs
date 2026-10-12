@@ -1,3 +1,4 @@
+pub mod compatibility;
 pub mod error;
 pub mod factory;
 pub mod filters;
@@ -5,6 +6,7 @@ pub mod locator;
 pub mod posting;
 pub mod stores;
 
+pub use compatibility::CompatibilityNotice;
 pub use error::{StorageError, StorageResult};
 pub use factory::{BackendFactory, BackendRegistry};
 pub use filters::{AuditFilter, PostedFilter};
