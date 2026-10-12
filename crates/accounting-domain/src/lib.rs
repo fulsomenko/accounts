@@ -17,6 +17,7 @@ pub mod org_number;
 pub mod payment;
 pub mod period;
 pub mod period_lock;
+pub mod reports;
 pub mod services;
 pub mod settings;
 pub mod sie;
