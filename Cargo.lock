@@ -1566,6 +1566,7 @@ dependencies = [
 [[package]]
 name = "kanban-api"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "chrono",
  "kanban-core",
@@ -1578,6 +1579,7 @@ dependencies = [
 [[package]]
 name = "kanban-backend"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1591,6 +1593,7 @@ dependencies = [
 [[package]]
 name = "kanban-backend-http"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1609,6 +1612,7 @@ dependencies = [
 [[package]]
 name = "kanban-backend-memory"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "chrono",
  "kanban-backend",
@@ -1619,6 +1623,7 @@ dependencies = [
 [[package]]
 name = "kanban-core"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1631,6 +1636,7 @@ dependencies = [
 [[package]]
 name = "kanban-domain"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1646,6 +1652,7 @@ dependencies = [
 [[package]]
 name = "kanban-persistence"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1664,6 +1671,7 @@ dependencies = [
 [[package]]
 name = "kanban-persistence-json"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1683,6 +1691,7 @@ dependencies = [
 [[package]]
 name = "kanban-persistence-sqlite"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1704,6 +1713,7 @@ dependencies = [
 [[package]]
 name = "kanban-service"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1727,6 +1737,7 @@ dependencies = [
 [[package]]
 name = "kanban-tui"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1761,6 +1772,7 @@ dependencies = [
 [[package]]
 name = "kanban-view"
 version = "0.11.0"
+source = "git+https://github.com/kanban-rs/kanban?rev=36c2be4737f8b20b957605b22e559a99bbe9fe81#36c2be4737f8b20b957605b22e559a99bbe9fe81"
 dependencies = [
  "chrono",
  "kanban-core",

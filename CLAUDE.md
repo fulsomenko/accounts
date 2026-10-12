@@ -64,6 +64,8 @@ nix develop          # enter dev shell (provides rustup, cargo-watch, bacon, car
 nix build            # build the accounting-cli release binary via default.nix
 ```
 
+kanban crates come from `https://github.com/kanban-rs/kanban` pinned by `rev` in the root `Cargo.toml`; bump the rev in all four lines at once and commit the regenerated `Cargo.lock`.
+
 ---
 
 ## Common Commands
