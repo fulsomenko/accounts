@@ -1,0 +1,10 @@
+source_url: https://www.bas.se/wp-content/uploads/2026/04/BAS_kontoplan_2026_v2.xlsx
+file: BAS_kontoplan_2026_v2.xlsx (64415 bytes, sheet "Kontoplan 2026")
+edition_label: v 1.1 (file name v2)
+retrieved: 2026-10-12
+sha256: a86b39937fab280d4e5db895c04c2af6e145695863d4845ff14eea5d0302328a
+sru_source: none (branch C: listOfAccounts.json is sold by BAS for 4000 SEK ex VAT under https://www.bas.se/kontoplaner/kontoplanen-i-maskinlasbart-format/ and is not downloadable; no BAS 2025 account-level SRU file exists; the free interval tables https://www.bas.se/wp-content/uploads/2024/11/INK2_P1-231002_241119.xlsx (sha256 87f6be573b2e3709c659e3b63c68497a289f6189f26b0ec46460f0aebb28c79b, BAS 2023 ranges) map SRU codes to account ranges and are left for the INK2 aggregation to consume; retrieved 2026-10-12)
+account_count: 1282
+duplicates_resolved: 2087 appears as "Bunden överkursfond" and "Insatsemission"; "Bunden överkursfond" kept (aktiebolag); 2120 and 2130 repeat with identical names
+terms: bas.se/kontoplaner states the kontoplan (kontonamn och kontonummer) can be downloaded there and states no licence text for the free xlsx; the Allmänna villkor 2026-04-14 (https://www.bas.se/wp-content/uploads/2026/04/Allmanna-Villkor-2026.pdf, sha256 89dced985db021a20a0b73d127e9540703df73dadc5b53104f619410a10ca5a6) govern only the paid machine-readable JSON
+command: python3 convert_bas.py BAS_kontoplan_2026_v2.xlsx > bas2026.csv

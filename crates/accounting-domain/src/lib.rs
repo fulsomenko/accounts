@@ -1,6 +1,7 @@
 pub mod account;
 pub mod account_number;
 pub mod bas_accounts;
+pub mod chart;
 pub mod clock;
 pub mod codes;
 pub mod expense;
