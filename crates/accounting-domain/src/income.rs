@@ -99,7 +99,11 @@ mod tests {
             IncomeCategory::OtherRevenue,
         ];
         for variant in &variants {
-            assert!(!variant.label().is_empty(), "{:?} label should not be empty", variant);
+            assert!(
+                !variant.label().is_empty(),
+                "{:?} label should not be empty",
+                variant
+            );
         }
     }
 }

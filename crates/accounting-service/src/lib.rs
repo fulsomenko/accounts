@@ -10,7 +10,7 @@ pub use income::IncomeService;
 pub use reporting::ReportingService;
 pub use vat::VatReportingService;
 
-#[cfg(any(feature = "json", feature = "sqlite"))]
+#[cfg(feature = "json")]
 pub mod store;
-#[cfg(any(feature = "json", feature = "sqlite"))]
+#[cfg(feature = "json")]
 pub use store::open_store;

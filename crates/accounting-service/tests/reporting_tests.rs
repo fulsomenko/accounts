@@ -1,5 +1,4 @@
 use accounting_core::Decimal;
-use accounting_domain::{CreateJournalEntryInput, CreateJournalEntryLineInput};
 use accounting_persistence::SnapshotStorageProviderInner;
 use accounting_service::{open_store, AccountingService, ReportingService};
 use chrono::NaiveDate;
@@ -41,6 +40,9 @@ async fn test_income_statement_net_income_is_revenue_minus_expenses() {
     let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
     let end = NaiveDate::from_ymd_opt(2024, 12, 31).unwrap();
     let reporting = ReportingService::new(svc.storage());
-    let is = reporting.generate_income_statement(start, end).await.unwrap();
+    let is = reporting
+        .generate_income_statement(start, end)
+        .await
+        .unwrap();
     assert_eq!(is.net_income, is.total_revenue - is.total_expenses);
 }

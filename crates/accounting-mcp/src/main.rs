@@ -1,5 +1,5 @@
-#[cfg(not(any(feature = "json", feature = "sqlite")))]
-compile_error!("accounting-mcp binary requires at least one backend feature: `json` or `sqlite`.");
+#[cfg(not(feature = "json"))]
+compile_error!("accounting-mcp binary requires the `json` backend feature.");
 
 use anyhow::Result;
 
@@ -16,7 +16,10 @@ async fn main() -> Result<()> {
         .init();
 
     let args: Vec<String> = std::env::args().collect();
-    let data_file = args.get(1).cloned().unwrap_or_else(|| "accounting.json".into());
+    let data_file = args
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| "accounting.json".into());
 
     server::McpServer::new(data_file).run().await
 }

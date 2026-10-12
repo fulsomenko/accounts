@@ -5,7 +5,7 @@ use std::path::PathBuf;
 #[derive(Parser, Debug)]
 #[command(name = "accounting", version, about, long_about = None)]
 pub struct Cli {
-    /// Path to the accounting data file (JSON or SQLite)
+    /// Path to the accounting data file (JSON)
     #[arg(short, long, default_value = "accounting.json")]
     pub data: PathBuf,
 

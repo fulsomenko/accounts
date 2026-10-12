@@ -12,7 +12,7 @@ A **double-entry Swedish accounting system** written in Rust, comprising:
 - **CLI** — Clap-based command-line interface for scripting and batch operations
 - **MCP server** — Model Context Protocol server for AI assistant integration
 - **Domain library** — Pure business logic, BAS chart-of-accounts, SIE export, VAT calculation
-- **Persistence library** — Snapshot-based storage backed by kanban-persistence (JSON or SQLite)
+- **Persistence library** — Snapshot-based storage backed by kanban-persistence (JSON)
 - **Service library** — High-level orchestration over the storage layer
 
 All accounting data conforms to **Swedish BAS** (Bas2007) standards and the **SIE 4** export format.
@@ -120,7 +120,7 @@ High-level operations over a `StorageProvider`.
 - `AccountingService<S>` — accounts, journal entries, ledger access
 - `ReportingService` — trial balance, balance sheet, income statement
 - `VatReportingService` — VAT period report (output 25%/12%/6%, input VAT, EU/export sales)
-- `open_store(path)` — auto-selects JSON or SQLite backend by file extension
+- `open_store(path)` — opens the JSON snapshot store; `.sqlite`/`.db` paths are rejected until the SQLite backend lands
 
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.

@@ -1,6 +1,9 @@
+use crate::journal_form::FormMode;
+use crate::{accounts_view, journal_view, reports_view};
+use crate::{ReportTab, Tab, ViewMode};
 use accounting_domain::{Account, AccountBalance};
-use kanban_tui::components::generic_list::ListComponent;
 use kanban_tui::theme::colors::{HIGHLIGHT_TEXT, LABEL_TEXT, NORMAL_TEXT, SELECTED_BG};
+use kanban_view::ListComponent;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
@@ -8,10 +11,8 @@ use ratatui::{
     widgets::Paragraph,
     Frame,
 };
-use crate::journal_form::FormMode;
-use crate::{ReportTab, Tab, ViewMode};
-use crate::{accounts_view, journal_view, reports_view};
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_ui(
     f: &mut Frame,
     mode: &ViewMode,
@@ -24,7 +25,11 @@ pub(crate) fn draw_ui(
 ) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(1), Constraint::Min(3), Constraint::Length(3)])
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Min(3),
+            Constraint::Length(3),
+        ])
         .split(f.area());
 
     let active_tab = match mode {
@@ -34,7 +39,17 @@ pub(crate) fn draw_ui(
     };
     f.render_widget(render_tab_bar(&active_tab), chunks[0]);
 
-    render_content(f, chunks[1], mode, accounts, balances, accounts_list, ledger_list, journal_list, report_list);
+    render_content(
+        f,
+        chunks[1],
+        mode,
+        accounts,
+        balances,
+        accounts_list,
+        ledger_list,
+        journal_list,
+        report_list,
+    );
 
     let footer = match mode {
         ViewMode::ChartOfAccounts => "1/2/3: tabs  j/k: scroll  Enter: ledger  q: quit",
@@ -46,9 +61,13 @@ pub(crate) fn draw_ui(
         },
         ViewMode::Reports { .. } => "1/2/3: tabs  j/k: scroll  v: toggle VAT/Trial  q: quit",
     };
-    f.render_widget(Paragraph::new(footer).style(Style::default().fg(LABEL_TEXT)), chunks[2]);
+    f.render_widget(
+        Paragraph::new(footer).style(Style::default().fg(LABEL_TEXT)),
+        chunks[2],
+    );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_content(
     f: &mut Frame,
     area: Rect,
@@ -64,8 +83,19 @@ fn render_content(
         ViewMode::ChartOfAccounts => {
             accounts_view::render_accounts(f, area, accounts, balances, accounts_list);
         }
-        ViewMode::LedgerDetail { account_number, account_name, transactions } => {
-            accounts_view::render_ledger(f, area, *account_number, account_name, transactions, ledger_list);
+        ViewMode::LedgerDetail {
+            account_number,
+            account_name,
+            transactions,
+        } => {
+            accounts_view::render_ledger(
+                f,
+                area,
+                *account_number,
+                account_name,
+                transactions,
+                ledger_list,
+            );
         }
         ViewMode::JournalList { entries, wip } => {
             journal_view::render_journal_list(f, area, entries, wip.as_ref(), journal_list);
@@ -73,7 +103,11 @@ fn render_content(
         ViewMode::JournalCreate(form) => {
             journal_view::render_journal_create(f, area, form, balances);
         }
-        ViewMode::Reports { tab, trial_balance, vat } => match tab {
+        ViewMode::Reports {
+            tab,
+            trial_balance,
+            vat,
+        } => match tab {
             ReportTab::TrialBalance => {
                 if let Some(tb) = trial_balance {
                     reports_view::render_trial_balance(f, area, tb, report_list);
@@ -101,9 +135,15 @@ fn render_tab_bar(active: &Tab) -> Paragraph<'static> {
     let mut spans: Vec<Span> = Vec::new();
     for (label, tab) in &tabs {
         if tab == active {
-            spans.push(Span::styled(format!(" {} ", label), Style::default().bg(SELECTED_BG).fg(HIGHLIGHT_TEXT)));
+            spans.push(Span::styled(
+                format!(" {} ", label),
+                Style::default().bg(SELECTED_BG).fg(HIGHLIGHT_TEXT),
+            ));
         } else {
-            spans.push(Span::styled(format!(" {} ", label), Style::default().fg(NORMAL_TEXT)));
+            spans.push(Span::styled(
+                format!(" {} ", label),
+                Style::default().fg(NORMAL_TEXT),
+            ));
         }
         spans.push(Span::raw("  "));
     }

@@ -1,9 +1,9 @@
 use accounting_core::{AccountingResult, Decimal};
-use chrono::Datelike;
 use accounting_domain::{
     AccountType, BalanceSheet, IncomeStatement, TrialBalance, TrialBalanceLine,
 };
 use accounting_persistence::StorageProvider;
+use chrono::Datelike;
 use chrono::{NaiveDate, Utc};
 
 pub struct ReportingService<'a, S: StorageProvider> {
@@ -28,7 +28,10 @@ impl<'a, S: StorageProvider> ReportingService<'a, S> {
         let mut total_credits = Decimal::ZERO;
 
         for account in &accounts {
-            if let Some(balance) = balances.iter().find(|b| b.account_number == account.account_number) {
+            if let Some(balance) = balances
+                .iter()
+                .find(|b| b.account_number == account.account_number)
+            {
                 // Fetch period transactions
                 let transactions = self
                     .storage

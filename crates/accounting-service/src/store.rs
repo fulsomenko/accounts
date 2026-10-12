@@ -1,46 +1,28 @@
-use std::sync::Arc;
 use std::path::Path;
+use std::sync::Arc;
 
-use accounting_core::AccountingResult;
-use accounting_persistence::{SnapshotStorageProviderInner, create_snapshot_provider};
+use accounting_core::{AccountingError, AccountingResult};
+use accounting_persistence::{create_snapshot_provider, SnapshotStorageProviderInner};
 use kanban_persistence::PersistenceStore;
+use kanban_persistence_json::JsonFileStore;
 
-/// Open a storage backend from a file path.
-/// Prefers SQLite for `.sqlite`/`.db` files, JSON otherwise.
-#[cfg(any(feature = "json", feature = "sqlite"))]
+/// Open the JSON snapshot store at `path`.
+///
+/// `.sqlite` and `.db` paths are rejected: the snapshot-over-SQLite backend
+/// was removed and the relational SQLite adapter is not wired in yet.
 pub async fn open_store(path: &Path) -> AccountingResult<SnapshotStorageProviderInner> {
-    let store: Arc<dyn PersistenceStore + Send + Sync> = {
-        let path_str = path.to_string_lossy().to_string();
-
-        #[cfg(feature = "sqlite")]
-        {
-            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-            if ext == "sqlite" || ext == "db" {
-                let sqlite = kanban_persistence_sqlite::SqliteStore::open(&path_str)
-                    .await
-                    .map_err(|e| accounting_core::AccountingError::PersistenceError(e.to_string()))?;
-                Arc::new(sqlite) as Arc<dyn PersistenceStore + Send + Sync>
-            } else {
-                #[cfg(feature = "json")]
-                {
-                    Arc::new(kanban_persistence_json::JsonFileStore::new(&path_str))
-                        as Arc<dyn PersistenceStore + Send + Sync>
-                }
-                #[cfg(not(feature = "json"))]
-                {
-                    return Err(accounting_core::AccountingError::Internal {
-                        message: "No supported backend for this file extension".into(),
-                    });
-                }
-            }
-        }
-
-        #[cfg(all(not(feature = "sqlite"), feature = "json"))]
-        {
-            Arc::new(kanban_persistence_json::JsonFileStore::new(&path_str))
-                as Arc<dyn PersistenceStore + Send + Sync>
-        }
-    };
-
+    if matches!(
+        path.extension().and_then(|e| e.to_str()),
+        Some("sqlite" | "db")
+    ) {
+        return Err(AccountingError::InvalidInput {
+            message: format!(
+                "{} is a SQLite path; only JSON data files are supported until the SQLite backend lands",
+                path.display()
+            ),
+        });
+    }
+    let store: Arc<dyn PersistenceStore + Send + Sync> =
+        Arc::new(JsonFileStore::new(path.to_string_lossy().as_ref()));
     create_snapshot_provider(store).await
 }

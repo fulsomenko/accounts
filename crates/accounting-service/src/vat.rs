@@ -27,18 +27,46 @@ impl<'a, S: StorageProvider> VatReportingService<'a, S> {
         const EU_SALES_BASE: u32 = 3002;
         const EXPORT_SALES_BASE: u32 = 3003;
 
-        let txs_25 = self.storage.ledger().find_by_account(OUTPUT_VAT_25, Some(start), Some(end)).await?;
-        let txs_12 = self.storage.ledger().find_by_account(OUTPUT_VAT_12, Some(start), Some(end)).await?;
-        let txs_6 = self.storage.ledger().find_by_account(OUTPUT_VAT_6, Some(start), Some(end)).await?;
-        let txs_in = self.storage.ledger().find_by_account(INPUT_VAT, Some(start), Some(end)).await?;
-        let txs_eu = self.storage.ledger().find_by_account(EU_SALES_BASE, Some(start), Some(end)).await?;
-        let txs_export = self.storage.ledger().find_by_account(EXPORT_SALES_BASE, Some(start), Some(end)).await?;
+        let txs_25 = self
+            .storage
+            .ledger()
+            .find_by_account(OUTPUT_VAT_25, Some(start), Some(end))
+            .await?;
+        let txs_12 = self
+            .storage
+            .ledger()
+            .find_by_account(OUTPUT_VAT_12, Some(start), Some(end))
+            .await?;
+        let txs_6 = self
+            .storage
+            .ledger()
+            .find_by_account(OUTPUT_VAT_6, Some(start), Some(end))
+            .await?;
+        let txs_in = self
+            .storage
+            .ledger()
+            .find_by_account(INPUT_VAT, Some(start), Some(end))
+            .await?;
+        let txs_eu = self
+            .storage
+            .ledger()
+            .find_by_account(EU_SALES_BASE, Some(start), Some(end))
+            .await?;
+        let txs_export = self
+            .storage
+            .ledger()
+            .find_by_account(EXPORT_SALES_BASE, Some(start), Some(end))
+            .await?;
 
         let sum_credits = |txs: &[_]| -> Decimal {
-            txs.iter().map(|t: &accounting_domain::LedgerTransaction| t.credit_amount).sum()
+            txs.iter()
+                .map(|t: &accounting_domain::LedgerTransaction| t.credit_amount)
+                .sum()
         };
         let sum_net = |txs: &[_]| -> Decimal {
-            txs.iter().map(|t: &accounting_domain::LedgerTransaction| t.debit_amount - t.credit_amount).sum()
+            txs.iter()
+                .map(|t: &accounting_domain::LedgerTransaction| t.debit_amount - t.credit_amount)
+                .sum()
         };
 
         let output_vat_25 = sum_credits(&txs_25);

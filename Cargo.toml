@@ -27,7 +27,7 @@ accounting-tui = { path = "crates/accounting-tui", default-features = false }
 # Kanban persistence (path deps — update to crates.io versions once published)
 kanban-persistence = { path = "../../fulsomenko/kanban/crates/kanban-persistence" }
 kanban-persistence-json = { path = "../../fulsomenko/kanban/crates/kanban-persistence-json" }
-kanban-persistence-sqlite = { path = "../../fulsomenko/kanban/crates/kanban-persistence-sqlite" }
+kanban-view = { path = "../../fulsomenko/kanban/crates/kanban-view" }
 kanban-tui = { path = "../../fulsomenko/kanban/crates/kanban-tui" }
 
 # Async runtime

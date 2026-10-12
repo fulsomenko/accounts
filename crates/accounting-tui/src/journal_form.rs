@@ -32,16 +32,28 @@ pub struct FormLine {
 
 impl FormLine {
     pub fn new() -> Self {
-        Self { account: String::new(), side: Side::Debit, amount: String::new(), resolved_name: None }
+        Self {
+            account: String::new(),
+            side: Side::Debit,
+            amount: String::new(),
+            resolved_name: None,
+        }
     }
 
     pub fn amount_valid(&self) -> bool {
-        self.amount.parse::<Decimal>().map(|d| d > Decimal::ZERO).unwrap_or(false)
+        self.amount
+            .parse::<Decimal>()
+            .map(|d| d > Decimal::ZERO)
+            .unwrap_or(false)
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum LineField { Account, Side, Amount }
+pub enum LineField {
+    Account,
+    Side,
+    Amount,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum FormFocus {
@@ -52,7 +64,10 @@ pub enum FormFocus {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum FormMode { Normal, Insert }
+pub enum FormMode {
+    Normal,
+    Insert,
+}
 
 #[derive(Clone)]
 pub struct JournalCreateForm {
@@ -84,14 +99,16 @@ impl JournalCreateForm {
     }
 
     pub fn debit_total(&self) -> Decimal {
-        self.lines.iter()
+        self.lines
+            .iter()
             .filter(|l| l.side == Side::Debit)
             .filter_map(|l| l.amount.parse::<Decimal>().ok())
             .sum()
     }
 
     pub fn credit_total(&self) -> Decimal {
-        self.lines.iter()
+        self.lines
+            .iter()
             .filter(|l| l.side == Side::Credit)
             .filter_map(|l| l.amount.parse::<Decimal>().ok())
             .sum()
@@ -110,15 +127,22 @@ impl JournalCreateForm {
     pub fn update_suggestions(&mut self, accounts: &[Account]) {
         let query = match &self.focused {
             FormFocus::Line(i, LineField::Account) => self.lines[*i].account.clone(),
-            _ => { self.suggestions.clear(); return; }
+            _ => {
+                self.suggestions.clear();
+                return;
+            }
         };
         if query.is_empty() {
             self.suggestions.clear();
             return;
         }
         let q = query.to_lowercase();
-        self.suggestions = accounts.iter()
-            .filter(|a| a.account_number.to_string().starts_with(&query) || a.account_name.to_lowercase().contains(&q))
+        self.suggestions = accounts
+            .iter()
+            .filter(|a| {
+                a.account_number.to_string().starts_with(&query)
+                    || a.account_name.to_lowercase().contains(&q)
+            })
             .take(8)
             .map(|a| (a.account_number, a.account_name.clone()))
             .collect();
@@ -146,7 +170,8 @@ impl JournalCreateForm {
     pub fn resolve_names(&mut self, accounts: &[Account]) {
         for line in &mut self.lines {
             if let Ok(num) = line.account.parse::<u32>() {
-                line.resolved_name = accounts.iter()
+                line.resolved_name = accounts
+                    .iter()
                     .find(|a| a.account_number == num)
                     .map(|a| a.account_name.clone());
             } else {
@@ -158,15 +183,21 @@ impl JournalCreateForm {
     pub fn type_char(&mut self, c: char) {
         match &self.focused.clone() {
             FormFocus::Date => {
-            if c.is_ascii_digit() || c == '-' { self.date.push(c); }
-        }
+                if c.is_ascii_digit() || c == '-' {
+                    self.date.push(c);
+                }
+            }
             FormFocus::Description => self.description.push(c),
             FormFocus::CreatedBy => self.created_by.push(c),
             FormFocus::Line(i, LineField::Account) => {
-                if c.is_ascii_digit() { self.lines[*i].account.push(c); }
+                if c.is_ascii_digit() {
+                    self.lines[*i].account.push(c);
+                }
             }
             FormFocus::Line(i, LineField::Amount) => {
-                if c.is_ascii_digit() || c == '.' { self.lines[*i].amount.push(c); }
+                if c.is_ascii_digit() || c == '.' {
+                    self.lines[*i].amount.push(c);
+                }
             }
             FormFocus::Line(i, LineField::Side) => {
                 self.lines[*i].side = self.lines[*i].side.toggle();
@@ -177,11 +208,21 @@ impl JournalCreateForm {
 
     pub fn backspace(&mut self) {
         match &self.focused.clone() {
-            FormFocus::Date => { self.date.pop(); }
-            FormFocus::Description => { self.description.pop(); }
-            FormFocus::CreatedBy => { self.created_by.pop(); }
-            FormFocus::Line(i, LineField::Account) => { self.lines[*i].account.pop(); }
-            FormFocus::Line(i, LineField::Amount) => { self.lines[*i].amount.pop(); }
+            FormFocus::Date => {
+                self.date.pop();
+            }
+            FormFocus::Description => {
+                self.description.pop();
+            }
+            FormFocus::CreatedBy => {
+                self.created_by.pop();
+            }
+            FormFocus::Line(i, LineField::Account) => {
+                self.lines[*i].account.pop();
+            }
+            FormFocus::Line(i, LineField::Amount) => {
+                self.lines[*i].amount.pop();
+            }
             _ => {}
         }
     }
@@ -195,15 +236,20 @@ impl JournalCreateForm {
             FormFocus::Line(i, LineField::Side) => FormFocus::Line(*i, LineField::Amount),
             FormFocus::Line(i, LineField::Amount) => {
                 let next = i + 1;
-                if next < self.lines.len() { FormFocus::Line(next, LineField::Account) }
-                else { FormFocus::Date }
+                if next < self.lines.len() {
+                    FormFocus::Line(next, LineField::Account)
+                } else {
+                    FormFocus::Date
+                }
             }
         };
     }
 
     pub fn focus_prev(&mut self) {
         self.focused = match &self.focused.clone() {
-            FormFocus::Date => FormFocus::Line(self.lines.len().saturating_sub(1), LineField::Amount),
+            FormFocus::Date => {
+                FormFocus::Line(self.lines.len().saturating_sub(1), LineField::Amount)
+            }
             FormFocus::Description => FormFocus::Date,
             FormFocus::CreatedBy => FormFocus::Description,
             FormFocus::Line(0, LineField::Account) => FormFocus::CreatedBy,

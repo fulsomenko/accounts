@@ -8,16 +8,17 @@ use rmcp::{
         CallToolResult, Content, ErrorData as McpError, Implementation, ProtocolVersion,
         ServerCapabilities, ServerInfo,
     },
-    schemars, tool, tool_handler, tool_router, ServerHandler, ServiceExt,
+    schemars, tool, tool_handler, tool_router,
     transport::stdio,
+    ServerHandler, ServiceExt,
 };
 use serde::Deserialize;
 use tokio::sync::Mutex;
 
 use accounting_core::AccountingError;
 use accounting_domain::{CreateJournalEntryInput, CreateJournalEntryLineInput};
-use accounting_service::{open_store, AccountingService};
 use accounting_persistence::snapshot::SnapshotStorageProviderInner;
+use accounting_service::{open_store, AccountingService};
 
 // ─── Request types ────────────────────────────────────────────────────────────
 
@@ -154,7 +155,10 @@ impl AccountingMcpServer {
         Parameters(req): Parameters<GetAccountBalanceRequest>,
     ) -> Result<CallToolResult, McpError> {
         let svc = self.svc.lock().await;
-        let balance = svc.get_account_balance(req.account_number).await.map_err(err)?;
+        let balance = svc
+            .get_account_balance(req.account_number)
+            .await
+            .map_err(err)?;
         match balance {
             Some(b) => ok_json(&serde_json::json!({
                 "account_number": b.account_number,
@@ -187,7 +191,10 @@ impl AccountingMcpServer {
             )),
         };
         let svc = self.svc.lock().await;
-        let account = svc.create_account(req.account_number, req.name, account_type).await.map_err(err)?;
+        let account = svc
+            .create_account(req.account_number, req.name, account_type)
+            .await
+            .map_err(err)?;
         ok_json(&serde_json::json!({
             "account_number": account.account_number,
             "account_name": account.account_name,
@@ -201,14 +208,16 @@ impl AccountingMcpServer {
         let entries = svc.list_journal_entries().await.map_err(err)?;
         let data: Vec<serde_json::Value> = entries
             .iter()
-            .map(|e| serde_json::json!({
-                "journal_id": e.journal_id.to_string(),
-                "voucher_number": e.voucher_number,
-                "entry_date": e.entry_date.to_string(),
-                "description": e.description,
-                "status": e.status.to_string(),
-                "total_amount": e.total_amount.to_string(),
-            }))
+            .map(|e| {
+                serde_json::json!({
+                    "journal_id": e.journal_id.to_string(),
+                    "voucher_number": e.voucher_number,
+                    "entry_date": e.entry_date.to_string(),
+                    "description": e.description,
+                    "status": e.status.to_string(),
+                    "total_amount": e.total_amount.to_string(),
+                })
+            })
             .collect();
         ok_json(&data)
     }
@@ -243,7 +252,9 @@ impl AccountingMcpServer {
         }))
     }
 
-    #[tool(description = "Create a new journal entry. Lines must balance (total debits = total credits). Entry is posted immediately unless post=false.")]
+    #[tool(
+        description = "Create a new journal entry. Lines must balance (total debits = total credits). Entry is posted immediately unless post=false."
+    )]
     async fn create_journal_entry(
         &self,
         Parameters(req): Parameters<CreateJournalEntryRequest>,
@@ -253,16 +264,27 @@ impl AccountingMcpServer {
 
         let mut lines = Vec::new();
         for l in &req.lines {
-            let debit = l.debit_amount.as_deref()
-                .map(|s| s.parse::<accounting_core::Decimal>()
-                    .map_err(|_| McpError::invalid_params(format!("Invalid debit amount: {}", s), None)))
+            let debit = l
+                .debit_amount
+                .as_deref()
+                .map(|s| {
+                    s.parse::<accounting_core::Decimal>().map_err(|_| {
+                        McpError::invalid_params(format!("Invalid debit amount: {}", s), None)
+                    })
+                })
                 .transpose()?;
-            let credit = l.credit_amount.as_deref()
-                .map(|s| s.parse::<accounting_core::Decimal>()
-                    .map_err(|_| McpError::invalid_params(format!("Invalid credit amount: {}", s), None)))
+            let credit = l
+                .credit_amount
+                .as_deref()
+                .map(|s| {
+                    s.parse::<accounting_core::Decimal>().map_err(|_| {
+                        McpError::invalid_params(format!("Invalid credit amount: {}", s), None)
+                    })
+                })
                 .transpose()?;
-            let account = svc.get_account(l.account_number).await
-                .map_err(|_| McpError::invalid_params(format!("Account {} not found", l.account_number), None))?;
+            let account = svc.get_account(l.account_number).await.map_err(|_| {
+                McpError::invalid_params(format!("Account {} not found", l.account_number), None)
+            })?;
             lines.push(CreateJournalEntryLineInput {
                 account_number: l.account_number,
                 account_name: account.account_name,
@@ -289,10 +311,21 @@ impl AccountingMcpServer {
         let entry = svc.create_journal_entry(input).await.map_err(err)?;
         let should_post = req.post.unwrap_or(true);
         let (journal_id, voucher, status) = if should_post {
-            let posted = svc.post_journal_entry(entry.journal_id, &req.created_by).await.map_err(err)?;
-            (posted.journal_id, posted.voucher_number, posted.status.to_string())
+            let posted = svc
+                .post_journal_entry(entry.journal_id, &req.created_by)
+                .await
+                .map_err(err)?;
+            (
+                posted.journal_id,
+                posted.voucher_number,
+                posted.status.to_string(),
+            )
         } else {
-            (entry.journal_id, entry.voucher_number, entry.status.to_string())
+            (
+                entry.journal_id,
+                entry.voucher_number,
+                entry.status.to_string(),
+            )
         };
 
         ok_json(&serde_json::json!({
@@ -327,16 +360,24 @@ impl AccountingMcpServer {
         let start = req.start.as_deref().map(parse_date).transpose()?;
         let end = req.end.as_deref().map(parse_date).transpose()?;
         let svc = self.svc.lock().await;
-        let txs = svc.get_account_transactions(req.account_number, start, end).await.map_err(err)?;
-        let data: Vec<serde_json::Value> = txs.iter().map(|t| serde_json::json!({
-            "transaction_date": t.transaction_date.to_string(),
-            "voucher_number": t.voucher_number,
-            "description": t.description,
-            "debit_amount": t.debit_amount.to_string(),
-            "credit_amount": t.credit_amount.to_string(),
-            "running_balance": t.running_balance.to_string(),
-            "is_reversed": t.is_reversed,
-        })).collect();
+        let txs = svc
+            .get_account_transactions(req.account_number, start, end)
+            .await
+            .map_err(err)?;
+        let data: Vec<serde_json::Value> = txs
+            .iter()
+            .map(|t| {
+                serde_json::json!({
+                    "transaction_date": t.transaction_date.to_string(),
+                    "voucher_number": t.voucher_number,
+                    "description": t.description,
+                    "debit_amount": t.debit_amount.to_string(),
+                    "credit_amount": t.credit_amount.to_string(),
+                    "running_balance": t.running_balance.to_string(),
+                    "is_reversed": t.is_reversed,
+                })
+            })
+            .collect();
         ok_json(&data)
     }
 
@@ -350,7 +391,10 @@ impl AccountingMcpServer {
         let end = parse_date(&req.end)?;
         let svc = self.svc.lock().await;
         let reporting = ReportingService::new(svc.storage());
-        let report = reporting.generate_trial_balance(start, end).await.map_err(err)?;
+        let report = reporting
+            .generate_trial_balance(start, end)
+            .await
+            .map_err(err)?;
         ok_json(&serde_json::json!({
             "period_start": report.period_start.to_string(),
             "period_end": report.period_end.to_string(),
@@ -379,11 +423,13 @@ impl AccountingMcpServer {
         let svc = self.svc.lock().await;
         let reporting = ReportingService::new(svc.storage());
         let report = reporting.generate_balance_sheet(date).await.map_err(err)?;
-        let line = |l: &accounting_domain::TrialBalanceLine| serde_json::json!({
-            "account_number": l.account_number,
-            "account_name": l.account_name,
-            "closing_balance": l.closing_balance.to_string(),
-        });
+        let line = |l: &accounting_domain::TrialBalanceLine| {
+            serde_json::json!({
+                "account_number": l.account_number,
+                "account_name": l.account_name,
+                "closing_balance": l.closing_balance.to_string(),
+            })
+        };
         ok_json(&serde_json::json!({
             "as_of": report.as_of_date.to_string(),
             "total_assets": report.total_assets.to_string(),
@@ -405,7 +451,10 @@ impl AccountingMcpServer {
         let end = parse_date(&req.end)?;
         let svc = self.svc.lock().await;
         let reporting = ReportingService::new(svc.storage());
-        let report = reporting.generate_income_statement(start, end).await.map_err(err)?;
+        let report = reporting
+            .generate_income_statement(start, end)
+            .await
+            .map_err(err)?;
         ok_json(&serde_json::json!({
             "period_start": report.period_start.to_string(),
             "period_end": report.period_end.to_string(),
@@ -435,7 +484,10 @@ impl AccountingMcpServer {
         let end = parse_date(&req.end)?;
         let svc = self.svc.lock().await;
         let vat_svc = VatReportingService::new(svc.storage());
-        let report = vat_svc.generate_period_report(start, end).await.map_err(err)?;
+        let report = vat_svc
+            .generate_period_report(start, end)
+            .await
+            .map_err(err)?;
         ok_json(&serde_json::json!({
             "period_start": report.period_start.to_string(),
             "period_end": report.period_end.to_string(),
@@ -474,7 +526,9 @@ pub struct McpServer {
 
 impl McpServer {
     pub fn new(data_file: impl Into<String>) -> Self {
-        Self { data_file: data_file.into() }
+        Self {
+            data_file: data_file.into(),
+        }
     }
 
     pub async fn run(self) -> Result<()> {

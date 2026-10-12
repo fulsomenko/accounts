@@ -13,6 +13,7 @@ pub struct SieExportService;
 
 impl SieExportService {
     /// Generate a SIE Type 4 export document
+    #[allow(clippy::too_many_arguments)]
     pub fn generate_sie4(
         company_name: impl Into<String>,
         organization_number: Option<String>,
@@ -100,11 +101,14 @@ impl SieExportService {
     pub fn serialize_sie4(doc: &SieDocument) -> String {
         let mut lines = Vec::new();
 
-        lines.push(format!("#FLAGGA 0"));
-        lines.push(format!("#PROGRAM \"{}\" \"{}\"", doc.program_name, doc.program_version));
-        lines.push(format!("#FORMAT PC8"));
+        lines.push("#FLAGGA 0".to_string());
+        lines.push(format!(
+            "#PROGRAM \"{}\" \"{}\"",
+            doc.program_name, doc.program_version
+        ));
+        lines.push("#FORMAT PC8".to_string());
         lines.push(format!("#GEN {}", doc.generated_date.format("%Y%m%d")));
-        lines.push(format!("#SIETYP 4"));
+        lines.push("#SIETYP 4".to_string());
         lines.push(format!("#FNAMN \"{}\"", doc.company_name));
         if let Some(ref org_num) = doc.organization_number {
             lines.push(format!("#ORGNR {}", org_num));
@@ -128,10 +132,16 @@ impl SieExportService {
         lines.push(String::new());
 
         for ib in &doc.opening_balances {
-            lines.push(format!("#IB {} {} {}", ib.year_index, ib.account_number, ib.amount));
+            lines.push(format!(
+                "#IB {} {} {}",
+                ib.year_index, ib.account_number, ib.amount
+            ));
         }
         for ub in &doc.closing_balances {
-            lines.push(format!("#UB {} {} {}", ub.year_index, ub.account_number, ub.amount));
+            lines.push(format!(
+                "#UB {} {} {}",
+                ub.year_index, ub.account_number, ub.amount
+            ));
         }
         lines.push(String::new());
 
@@ -139,16 +149,15 @@ impl SieExportService {
             lines.push(format!(
                 "#VER \"{}\" {} {} \"{}\"",
                 voucher.series,
-                voucher.voucher_number.map_or(String::new(), |n| n.to_string()),
+                voucher
+                    .voucher_number
+                    .map_or(String::new(), |n| n.to_string()),
                 voucher.entry_date.format("%Y%m%d"),
                 voucher.description
             ));
             lines.push("{".into());
             for tx in &voucher.transactions {
-                let desc = tx
-                    .description
-                    .as_deref()
-                    .unwrap_or(&voucher.description);
+                let desc = tx.description.as_deref().unwrap_or(&voucher.description);
                 lines.push(format!(
                     "\t#TRANS {} {{}} {} {} \"{}\"",
                     tx.account_number,
@@ -163,6 +172,16 @@ impl SieExportService {
         }
 
         lines.join("\n")
+    }
+}
+
+fn account_type_to_sie(at: crate::account::AccountType) -> SieAccountType {
+    match at {
+        AccountType::Assets => SieAccountType::Asset,
+        AccountType::Liabilities => SieAccountType::Liability,
+        AccountType::Equity => SieAccountType::Equity,
+        AccountType::Revenue => SieAccountType::Revenue,
+        AccountType::Expenses => SieAccountType::Expense,
     }
 }
 
@@ -197,7 +216,8 @@ mod tests {
             &balances,
             &[],
             "1.0.0",
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(doc.accounts.len(), 1);
         assert_eq!(doc.accounts[0].account_number, 1930);
@@ -207,7 +227,9 @@ mod tests {
     fn test_serialize_sie4_contains_flagga_line() {
         let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
         let end = NaiveDate::from_ymd_opt(2024, 12, 31).unwrap();
-        let doc = SieExportService::generate_sie4("Test AB", None, start, end, &[], &[], &[], "1.0").unwrap();
+        let doc =
+            SieExportService::generate_sie4("Test AB", None, start, end, &[], &[], &[], "1.0")
+                .unwrap();
         let output = SieExportService::serialize_sie4(&doc);
         assert!(output.contains("#FLAGGA"), "output should contain #FLAGGA");
     }
@@ -216,9 +238,14 @@ mod tests {
     fn test_serialize_sie4_contains_company_name() {
         let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
         let end = NaiveDate::from_ymd_opt(2024, 12, 31).unwrap();
-        let doc = SieExportService::generate_sie4("Acme AB", None, start, end, &[], &[], &[], "1.0").unwrap();
+        let doc =
+            SieExportService::generate_sie4("Acme AB", None, start, end, &[], &[], &[], "1.0")
+                .unwrap();
         let output = SieExportService::serialize_sie4(&doc);
-        assert!(output.contains("Acme AB"), "output should contain company name");
+        assert!(
+            output.contains("Acme AB"),
+            "output should contain company name"
+        );
     }
 
     #[test]
@@ -226,19 +253,25 @@ mod tests {
         let accounts = vec![make_assets_account()];
         let start = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
         let end = NaiveDate::from_ymd_opt(2024, 12, 31).unwrap();
-        let doc = SieExportService::generate_sie4("Test AB", None, start, end, &accounts, &[], &[], "1.0").unwrap();
+        let doc = SieExportService::generate_sie4(
+            "Test AB",
+            None,
+            start,
+            end,
+            &accounts,
+            &[],
+            &[],
+            "1.0",
+        )
+        .unwrap();
         let output = SieExportService::serialize_sie4(&doc);
-        assert!(output.contains("#KONTO"), "output should contain #KONTO entries");
-        assert!(output.contains("1930"), "output should contain account number");
-    }
-}
-
-fn account_type_to_sie(at: crate::account::AccountType) -> SieAccountType {
-    match at {
-        AccountType::Assets => SieAccountType::Asset,
-        AccountType::Liabilities => SieAccountType::Liability,
-        AccountType::Equity => SieAccountType::Equity,
-        AccountType::Revenue => SieAccountType::Revenue,
-        AccountType::Expenses => SieAccountType::Expense,
+        assert!(
+            output.contains("#KONTO"),
+            "output should contain #KONTO entries"
+        );
+        assert!(
+            output.contains("1930"),
+            "output should contain account number"
+        );
     }
 }

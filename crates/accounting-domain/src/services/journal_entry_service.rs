@@ -11,7 +11,10 @@ use crate::journal_entry::{
 pub struct JournalEntryService;
 
 impl JournalEntryService {
-    pub fn create(input: CreateJournalEntryInput, voucher_number: String) -> AccountingResult<JournalEntry> {
+    pub fn create(
+        input: CreateJournalEntryInput,
+        voucher_number: String,
+    ) -> AccountingResult<JournalEntry> {
         if input.lines.is_empty() {
             return Err(AccountingError::InvalidInput {
                 message: "Journal entry must have at least one line".into(),
@@ -65,7 +68,11 @@ impl JournalEntryService {
         })
     }
 
-    fn build_line(line_id: Uuid, input: CreateJournalEntryLineInput, order: u32) -> JournalEntryLine {
+    fn build_line(
+        line_id: Uuid,
+        input: CreateJournalEntryLineInput,
+        order: u32,
+    ) -> JournalEntryLine {
         JournalEntryLine {
             line_id,
             journal_id: Uuid::nil(), // filled in by create()
@@ -194,7 +201,10 @@ mod tests {
         let mut input = balanced_input();
         input.lines[1].credit_amount = Some(Decimal::new(900, 0));
         let result = JournalEntryService::create(input, "V000003".into());
-        assert!(matches!(result, Err(AccountingError::ImbalancedJournalEntry { .. })));
+        assert!(matches!(
+            result,
+            Err(AccountingError::ImbalancedJournalEntry { .. })
+        ));
     }
 
     #[test]
@@ -221,7 +231,10 @@ mod tests {
             "admin".into(),
             "V000002".into(),
         );
-        assert!(matches!(result, Err(AccountingError::InvalidStatusTransition { .. })));
+        assert!(matches!(
+            result,
+            Err(AccountingError::InvalidStatusTransition { .. })
+        ));
     }
 
     #[test]
@@ -234,7 +247,8 @@ mod tests {
             NaiveDate::from_ymd_opt(2024, 2, 1).unwrap(),
             "admin".into(),
             "V000002".into(),
-        ).unwrap();
+        )
+        .unwrap();
 
         // Original line 0: debit=1000, credit=0 → reversal should be debit=0, credit=1000
         assert_eq!(reversal.lines[0].debit_amount, entry.lines[0].credit_amount);

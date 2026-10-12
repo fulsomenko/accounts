@@ -14,9 +14,8 @@ name = "accounting"
 path = "src/main.rs"
 
 [features]
-default = ["json", "sqlite", "tui"]
+default = ["json", "tui"]
 json = ["accounting-service/json", "accounting-tui/json"]
-sqlite = ["accounting-service/sqlite", "accounting-tui/sqlite"]
 tui = ["dep:accounting-tui"]
 
 [dependencies]

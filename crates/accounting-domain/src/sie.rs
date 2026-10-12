@@ -35,11 +35,11 @@ impl SieEncoding {
 /// Swedish account types as used in SIE format
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SieAccountType {
-    Asset,      // T — Tillgång
-    Liability,  // S — Skuld
-    Equity,     // K — Kapital
-    Revenue,    // I — Intäkt
-    Expense,    // U — Utgift
+    Asset,     // T — Tillgång
+    Liability, // S — Skuld
+    Equity,    // K — Kapital
+    Revenue,   // I — Intäkt
+    Expense,   // U — Utgift
 }
 
 impl SieAccountType {
@@ -230,6 +230,10 @@ mod tests {
         };
         let doc = make_document(vec![voucher]);
         let errors = doc.validate();
-        assert_eq!(errors.len(), 1, "imbalanced voucher should produce one error");
+        assert_eq!(
+            errors.len(),
+            1,
+            "imbalanced voucher should produce one error"
+        );
     }
 }

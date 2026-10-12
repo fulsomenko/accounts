@@ -75,10 +75,8 @@ pub trait LedgerRepository: Send + Sync {
         &self,
         transactions: Vec<LedgerTransaction>,
     ) -> AccountingResult<Vec<LedgerTransaction>>;
-    async fn find_by_id(
-        &self,
-        transaction_id: Uuid,
-    ) -> AccountingResult<Option<LedgerTransaction>>;
+    async fn find_by_id(&self, transaction_id: Uuid)
+        -> AccountingResult<Option<LedgerTransaction>>;
     async fn find_by_account(
         &self,
         account_number: u32,

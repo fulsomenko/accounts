@@ -1,7 +1,5 @@
 use accounting_core::{AccountingError, AccountingResult, Decimal};
-use accounting_domain::{
-    BusinessExpense, DeductibilityLevel, ExpenseCategory, VatStatus,
-};
+use accounting_domain::{BusinessExpense, DeductibilityLevel, ExpenseCategory, VatStatus};
 use accounting_persistence::StorageProvider;
 use chrono::{NaiveDate, Utc};
 use uuid::Uuid;
@@ -15,6 +13,7 @@ impl<'a, S: StorageProvider> ExpenseService<'a, S> {
         Self { _storage: storage }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_expense(
         &self,
         description: impl Into<String>,

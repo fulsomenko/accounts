@@ -74,7 +74,9 @@ mod tests {
 
     #[test]
     fn test_account_not_found_displays_account_number() {
-        let err = AccountingError::AccountNotFound { account_number: 1930 };
+        let err = AccountingError::AccountNotFound {
+            account_number: 1930,
+        };
         assert_eq!(err.to_string(), "Account not found: 1930");
     }
 
@@ -91,7 +93,9 @@ mod tests {
 
     #[test]
     fn test_accounting_error_is_cloneable() {
-        let err = AccountingError::AccountNotFound { account_number: 1000 };
+        let err = AccountingError::AccountNotFound {
+            account_number: 1000,
+        };
         let cloned = err.clone();
         assert_eq!(err.to_string(), cloned.to_string());
     }
@@ -99,7 +103,9 @@ mod tests {
     #[test]
     fn test_invalid_input_message_preserved() {
         let msg = "amount must be positive";
-        let err = AccountingError::InvalidInput { message: msg.into() };
+        let err = AccountingError::InvalidInput {
+            message: msg.into(),
+        };
         assert!(err.to_string().contains(msg));
     }
 }

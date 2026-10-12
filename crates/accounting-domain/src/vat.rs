@@ -122,7 +122,6 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use chrono::Utc;
-    use uuid::Uuid;
 
     #[test]
     fn test_swedish_vat_code_25_returns_correct_code_and_rate() {

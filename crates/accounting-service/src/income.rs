@@ -13,6 +13,7 @@ impl<'a, S: StorageProvider> IncomeService<'a, S> {
         Self { _storage: storage }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_income_entry(
         &self,
         description: impl Into<String>,

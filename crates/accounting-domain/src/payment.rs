@@ -67,9 +67,9 @@ impl PaymentProcessor {
     /// Typical fee percentage for this processor
     pub fn fee_rate(&self) -> Decimal {
         match self {
-            PaymentProcessor::Stripe => Decimal::new(14, 3),      // 1.4%
-            PaymentProcessor::Paypal => Decimal::new(34, 3),      // 3.4%
-            PaymentProcessor::Swish => Decimal::new(2, 3),        // 0.2%
+            PaymentProcessor::Stripe => Decimal::new(14, 3), // 1.4%
+            PaymentProcessor::Paypal => Decimal::new(34, 3), // 3.4%
+            PaymentProcessor::Swish => Decimal::new(2, 3),   // 0.2%
             PaymentProcessor::BankTransfer => Decimal::ZERO,
         }
     }

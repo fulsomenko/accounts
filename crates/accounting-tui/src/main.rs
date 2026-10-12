@@ -1,12 +1,16 @@
-#[cfg(not(any(feature = "json", feature = "sqlite")))]
-compile_error!("accounting-tui binary requires at least one backend feature: `json` or `sqlite`.");
+#[cfg(not(feature = "json"))]
+compile_error!("accounting-tui binary requires the `json` backend feature.");
 
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(name = "accounting-tui", version, about = "Interactive accounting terminal UI")]
+#[command(
+    name = "accounting-tui",
+    version,
+    about = "Interactive accounting terminal UI"
+)]
 struct Args {
     /// Path to the accounting data file
     #[arg(short, long, default_value = "accounting.json")]

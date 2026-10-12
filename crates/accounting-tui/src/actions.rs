@@ -1,7 +1,9 @@
-use accounting_domain::{Account, CreateJournalEntryInput, CreateJournalEntryLineInput, JournalEntry};
-use accounting_service::AccountingService;
 use crate::journal_form::JournalCreateForm;
 use crate::journal_view::Side;
+use accounting_domain::{
+    Account, CreateJournalEntryInput, CreateJournalEntryLineInput, JournalEntry,
+};
+use accounting_service::AccountingService;
 
 pub(crate) async fn save_journal_entry<S: accounting_persistence::StorageProvider>(
     svc: &AccountingService<S>,
@@ -27,11 +29,16 @@ pub(crate) async fn save_journal_entry<S: accounting_persistence::StorageProvide
 
     let mut lines = Vec::new();
     for (i, l) in form.lines.iter().enumerate() {
-        let account_number: u32 = l.account.parse()
+        let account_number: u32 = l
+            .account
+            .parse()
             .map_err(|_| format!("Line {}: invalid account number", i + 1))?;
-        let amount: accounting_core::Decimal = l.amount.parse()
+        let amount: accounting_core::Decimal = l
+            .amount
+            .parse()
             .map_err(|_| format!("Line {}: invalid amount", i + 1))?;
-        let account_name = accounts.iter()
+        let account_name = accounts
+            .iter()
             .find(|a| a.account_number == account_number)
             .map(|a| a.account_name.clone())
             .unwrap_or_else(|| format!("Account {}", account_number));
@@ -61,7 +68,12 @@ pub(crate) async fn save_journal_entry<S: accounting_persistence::StorageProvide
         created_by: form.created_by.clone(),
         lines,
     };
-    let entry = svc.create_journal_entry(input).await.map_err(|e| e.to_string())?;
-    svc.post_journal_entry(entry.journal_id, &form.created_by).await.map_err(|e| e.to_string())?;
+    let entry = svc
+        .create_journal_entry(input)
+        .await
+        .map_err(|e| e.to_string())?;
+    svc.post_journal_entry(entry.journal_id, &form.created_by)
+        .await
+        .map_err(|e| e.to_string())?;
     svc.list_journal_entries().await.map_err(|e| e.to_string())
 }

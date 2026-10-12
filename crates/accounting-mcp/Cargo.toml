@@ -10,9 +10,8 @@ name = "accounting-mcp"
 path = "src/main.rs"
 
 [features]
-default = ["json", "sqlite"]
+default = ["json"]
 json = ["accounting-service/json"]
-sqlite = ["accounting-service/sqlite"]
 
 [dependencies]
 accounting-core.workspace = true

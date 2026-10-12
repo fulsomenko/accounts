@@ -105,7 +105,10 @@ mod tests {
     fn test_default_bas_accounts_contains_bank_account() {
         let accounts = crate::bas_accounts::default_bas_accounts();
         let bank = accounts.iter().find(|a| a.account_number == 1930);
-        assert!(bank.is_some(), "BAS should include account 1930 (Bankkonto)");
+        assert!(
+            bank.is_some(),
+            "BAS should include account 1930 (Bankkonto)"
+        );
         assert_eq!(bank.unwrap().account_type, AccountType::Assets);
     }
 

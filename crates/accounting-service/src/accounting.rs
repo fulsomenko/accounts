@@ -70,11 +70,7 @@ impl<S: StorageProvider> AccountingService<S> {
         &self,
         input: CreateJournalEntryInput,
     ) -> AccountingResult<JournalEntry> {
-        let voucher_number = self
-            .storage
-            .journal_entries()
-            .next_voucher_number()
-            .await?;
+        let voucher_number = self.storage.journal_entries().next_voucher_number().await?;
 
         let entry = JournalEntryService::create(input, voucher_number)?;
         let saved = self.storage.journal_entries().create(entry).await?;
@@ -200,6 +196,9 @@ impl<S: StorageProvider> AccountingService<S> {
     }
 
     pub async fn get_running_balance(&self, account_number: u32) -> AccountingResult<Decimal> {
-        self.storage.ledger().get_current_balance(account_number).await
+        self.storage
+            .ledger()
+            .get_current_balance(account_number)
+            .await
     }
 }

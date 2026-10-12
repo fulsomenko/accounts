@@ -27,7 +27,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(1920, "PlusGiro", Assets),
         Account::new(1930, "Bankkonto", Assets),
         Account::new(1940, "Bankkonto valuta", Assets),
-
         // ── 2xxx Eget kapital ─────────────────────────────────────────────────
         Account::new(2081, "Aktiekapital", Equity),
         Account::new(2082, "Ej registrerat aktiekapital", Equity),
@@ -36,28 +35,27 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(2091, "Balanserat resultat", Equity),
         Account::new(2098, "Vinst eller förlust från föregående år", Equity),
         Account::new(2099, "Årets resultat", Equity),
-
         // ── 2xxx Obeskattade reserver ─────────────────────────────────────────
         Account::new(2110, "Periodiseringsfond", Liabilities),
         Account::new(2150, "Ackumulerade avskrivningar utöver plan", Liabilities),
-
         // ── 2xxx Långfristiga skulder ─────────────────────────────────────────
-        Account::new(2350, "Skulder till kreditinstitut, långfristiga", Liabilities),
+        Account::new(
+            2350,
+            "Skulder till kreditinstitut, långfristiga",
+            Liabilities,
+        ),
         Account::new(2390, "Övriga långfristiga skulder", Liabilities),
-
         // ── 2xxx Kortfristiga skulder ─────────────────────────────────────────
         Account::new(2440, "Leverantörsskulder", Liabilities),
         Account::new(2480, "Checkräkningskredit", Liabilities),
         Account::new(2510, "Skatteskulder", Liabilities),
         Account::new(2512, "Debiterad preliminärskatt", Liabilities),
-
         // ── 2xxx Moms ─────────────────────────────────────────────────────────
         Account::new(2610, "Utgående moms, 25%", Liabilities),
         Account::new(2620, "Utgående moms, 12%", Liabilities),
         Account::new(2630, "Utgående moms, 6%", Liabilities),
         Account::new(2640, "Ingående moms", Assets),
         Account::new(2650, "Momsredovisning", Liabilities),
-
         // ── 2xxx Personalrelaterade skulder ───────────────────────────────────
         Account::new(2710, "Personalskatter", Liabilities),
         Account::new(2731, "Arbetsgivaravgifter, skuld", Liabilities),
@@ -67,7 +65,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(2930, "Upplupna arbetsgivaravgifter", Liabilities),
         Account::new(2940, "Upplupna räntekostnader", Liabilities),
         Account::new(2990, "Övriga upplupna kostnader", Liabilities),
-
         // ── 3xxx Rörelsens intäkter ───────────────────────────────────────────
         Account::new(3001, "Försäljning varor, 25% moms", Revenue),
         Account::new(3002, "Försäljning varor, 12% moms", Revenue),
@@ -82,9 +79,12 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(3590, "Övriga rörelseintäkter", Revenue),
         Account::new(3740, "Öres- och kronutjämning", Revenue),
         Account::new(3910, "Hyresintäkter", Revenue),
-        Account::new(3970, "Vinst vid avyttring av anläggningstillgångar", Revenue),
+        Account::new(
+            3970,
+            "Vinst vid avyttring av anläggningstillgångar",
+            Revenue,
+        ),
         Account::new(3980, "Erhållna bidrag", Revenue),
-
         // ── 4xxx Kostnader för varor och tjänster ─────────────────────────────
         Account::new(4000, "Inköp av råvaror", Expenses),
         Account::new(4010, "Inköp av handelsvaror", Expenses),
@@ -92,7 +92,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(4500, "Övriga direkta kostnader", Expenses),
         Account::new(4980, "Aktiverat arbete för egen räkning", Expenses),
         Account::new(4990, "Förändring av lager", Expenses),
-
         // ── 5xxx Lokaler och inventarier ──────────────────────────────────────
         Account::new(5010, "Lokalhyra", Expenses),
         Account::new(5020, "El och uppvärmning", Expenses),
@@ -113,7 +112,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(5830, "Traktamente, Sverige", Expenses),
         Account::new(5831, "Traktamente, utland", Expenses),
         Account::new(5900, "Reklam och PR", Expenses),
-
         // ── 6xxx Administration ───────────────────────────────────────────────
         Account::new(6010, "Telefon", Expenses),
         Account::new(6020, "Mobiltelefon", Expenses),
@@ -135,7 +133,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(6570, "Bankavgifter", Expenses),
         Account::new(6590, "Övriga externa tjänster", Expenses),
         Account::new(6980, "Övriga externa kostnader", Expenses),
-
         // ── 7xxx Personal ─────────────────────────────────────────────────────
         Account::new(7010, "Löner, kollektivanställda", Expenses),
         Account::new(7210, "Löner, tjänstemän", Expenses),
@@ -154,7 +151,6 @@ pub fn default_bas_accounts() -> Vec<Account> {
         Account::new(7832, "Avskrivningar inventarier", Expenses),
         Account::new(7833, "Avskrivningar datorer", Expenses),
         Account::new(7970, "Avskrivningar immateriella tillgångar", Expenses),
-
         // ── 8xxx Finansiellt ──────────────────────────────────────────────────
         Account::new(8110, "Ränteintäkter, bank", Revenue),
         Account::new(8120, "Övriga ränteintäkter", Revenue),

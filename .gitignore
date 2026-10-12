@@ -1,6 +1,5 @@
 # Rust
 /target/
-Cargo.lock
 
 # Nix
 .direnv
@@ -10,10 +9,12 @@ result
 .obsidian
 
 # Runtime data
-data/
-*.sqlite
-*.db
-*.sie
+/data/
+/*.sqlite
+/*.db
+/*.sie
+/*.json
+!/.mcp.json
 
 # Env
 .env

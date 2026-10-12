@@ -1,11 +1,14 @@
 use accounting_core::AccountingError;
-use accounting_domain::{AccountType, CreateJournalEntryInput, CreateJournalEntryLineInput};
 use accounting_core::Decimal;
+use accounting_domain::{AccountType, CreateJournalEntryInput, CreateJournalEntryLineInput};
 use accounting_service::{open_store, AccountingService};
 use chrono::NaiveDate;
 use tempfile::TempDir;
 
-async fn fresh_service() -> (AccountingService<accounting_persistence::SnapshotStorageProviderInner>, TempDir) {
+async fn fresh_service() -> (
+    AccountingService<accounting_persistence::SnapshotStorageProviderInner>,
+    TempDir,
+) {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("accounting.json");
     let storage = open_store(&path).await.unwrap();
@@ -59,7 +62,9 @@ async fn test_list_accounts_returns_bas_defaults() {
 #[tokio::test]
 async fn test_create_account_appears_in_list() {
     let (svc, _dir) = fresh_service().await;
-    svc.create_account(9990, "Test konto", AccountType::Assets).await.unwrap();
+    svc.create_account(9990, "Test konto", AccountType::Assets)
+        .await
+        .unwrap();
     let accounts = svc.list_accounts().await.unwrap();
     assert!(accounts.iter().any(|a| a.account_number == 9990));
 }
@@ -67,9 +72,16 @@ async fn test_create_account_appears_in_list() {
 #[tokio::test]
 async fn test_create_account_duplicate_returns_error() {
     let (svc, _dir) = fresh_service().await;
-    svc.create_account(9991, "Unique konto", AccountType::Assets).await.unwrap();
-    let result = svc.create_account(9991, "Duplicate konto", AccountType::Assets).await;
-    assert!(matches!(result, Err(AccountingError::AccountAlreadyExists { .. })));
+    svc.create_account(9991, "Unique konto", AccountType::Assets)
+        .await
+        .unwrap();
+    let result = svc
+        .create_account(9991, "Duplicate konto", AccountType::Assets)
+        .await;
+    assert!(matches!(
+        result,
+        Err(AccountingError::AccountAlreadyExists { .. })
+    ));
 }
 
 #[tokio::test]
@@ -85,7 +97,10 @@ async fn test_post_journal_entry_moves_to_posted() {
     use accounting_domain::JournalEntryStatus;
     let (svc, _dir) = fresh_service().await;
     let entry = svc.create_journal_entry(balanced_input()).await.unwrap();
-    let posted = svc.post_journal_entry(entry.journal_id, "admin").await.unwrap();
+    let posted = svc
+        .post_journal_entry(entry.journal_id, "admin")
+        .await
+        .unwrap();
     assert_eq!(posted.status, JournalEntryStatus::Posted);
 }
 
@@ -93,13 +108,18 @@ async fn test_post_journal_entry_moves_to_posted() {
 async fn test_post_journal_entry_updates_account_balances() {
     let (svc, _dir) = fresh_service().await;
     let entry = svc.create_journal_entry(balanced_input()).await.unwrap();
-    svc.post_journal_entry(entry.journal_id, "admin").await.unwrap();
+    svc.post_journal_entry(entry.journal_id, "admin")
+        .await
+        .unwrap();
 
     let bank_balance = svc.get_account_balance(1930).await.unwrap();
     // After create_journal_entry the balance is updated too (before posting)
     assert!(bank_balance.is_some());
     let b = bank_balance.unwrap();
-    assert!(b.ytd_debit_total >= Decimal::new(1000, 0), "bank should have debit recorded");
+    assert!(
+        b.ytd_debit_total >= Decimal::new(1000, 0),
+        "bank should have debit recorded"
+    );
 }
 
 #[tokio::test]
@@ -115,6 +135,9 @@ async fn test_list_journal_entries_by_date_filters_correctly() {
     // Outside range should return nothing
     let start2 = NaiveDate::from_ymd_opt(2023, 1, 1).unwrap();
     let end2 = NaiveDate::from_ymd_opt(2023, 12, 31).unwrap();
-    let empty = svc.list_journal_entries_by_date(start2, end2).await.unwrap();
+    let empty = svc
+        .list_journal_entries_by_date(start2, end2)
+        .await
+        .unwrap();
     assert!(empty.is_empty());
 }

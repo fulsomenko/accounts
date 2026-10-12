@@ -15,14 +15,14 @@ pub use account::{Account, AccountBalance, AccountType};
 pub use bas_accounts::default_bas_accounts;
 pub use expense::{BusinessExpense, DeductibilityLevel, ExpenseCategory, ExpenseDeduction};
 pub use fiscal_year::{FiscalYear, FiscalYearCloseResult, FiscalYearStatus};
-pub use income::{IncomeCategorySummary, IncomeCategory, IncomeEntry, IncomeSummary};
+pub use income::{IncomeCategory, IncomeCategorySummary, IncomeEntry, IncomeSummary};
 pub use journal_entry::{
     CreateJournalEntryInput, CreateJournalEntryLineInput, JournalEntry, JournalEntryLine,
     JournalEntryStatus,
 };
 pub use ledger::{
-    AccountActivity, BalanceSheet, IncomeStatement, LedgerAccount, LedgerTransaction,
-    TrialBalance, TrialBalanceLine,
+    AccountActivity, BalanceSheet, IncomeStatement, LedgerAccount, LedgerTransaction, TrialBalance,
+    TrialBalanceLine,
 };
 pub use payment::{Currency, PaymentProcessor, PaymentStatus, PaymentTransaction, ProcessorFee};
 pub use period_lock::{PeriodLock, PeriodLockStatus};

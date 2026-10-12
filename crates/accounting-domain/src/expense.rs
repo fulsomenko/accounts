@@ -106,8 +106,12 @@ pub struct BusinessExpense {
 impl BusinessExpense {
     pub fn deductible_amount(&self) -> Decimal {
         match self.deductibility {
-            DeductibilityLevel::FullyDeductible => self.net_amount * (self.business_percentage / Decimal::ONE_HUNDRED),
-            DeductibilityLevel::PartiallyDeductible => self.net_amount * (self.business_percentage / Decimal::ONE_HUNDRED) / Decimal::TWO,
+            DeductibilityLevel::FullyDeductible => {
+                self.net_amount * (self.business_percentage / Decimal::ONE_HUNDRED)
+            }
+            DeductibilityLevel::PartiallyDeductible => {
+                self.net_amount * (self.business_percentage / Decimal::ONE_HUNDRED) / Decimal::TWO
+            }
             DeductibilityLevel::NonDeductible => Decimal::ZERO,
         }
     }

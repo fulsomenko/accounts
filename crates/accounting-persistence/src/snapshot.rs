@@ -45,7 +45,11 @@ pub struct SnapshotAccountRepository {
 impl AccountRepository for SnapshotAccountRepository {
     async fn find_by_number(&self, account_number: u32) -> AccountingResult<Option<Account>> {
         let state = self.state.read().await;
-        Ok(state.accounts.iter().find(|a| a.account_number == account_number).cloned())
+        Ok(state
+            .accounts
+            .iter()
+            .find(|a| a.account_number == account_number)
+            .cloned())
     }
 
     async fn find_all(&self) -> AccountingResult<Vec<Account>> {
@@ -55,12 +59,21 @@ impl AccountRepository for SnapshotAccountRepository {
 
     async fn find_active(&self) -> AccountingResult<Vec<Account>> {
         let state = self.state.read().await;
-        Ok(state.accounts.iter().filter(|a| a.is_active).cloned().collect())
+        Ok(state
+            .accounts
+            .iter()
+            .filter(|a| a.is_active)
+            .cloned()
+            .collect())
     }
 
     async fn create(&self, account: Account) -> AccountingResult<Account> {
         let mut state = self.state.write().await;
-        if state.accounts.iter().any(|a| a.account_number == account.account_number) {
+        if state
+            .accounts
+            .iter()
+            .any(|a| a.account_number == account.account_number)
+        {
             return Err(AccountingError::AccountAlreadyExists {
                 account_number: account.account_number,
             });
@@ -87,7 +100,11 @@ impl AccountRepository for SnapshotAccountRepository {
 
     async fn get_balance(&self, account_number: u32) -> AccountingResult<Option<AccountBalance>> {
         let state = self.state.read().await;
-        Ok(state.account_balances.iter().find(|b| b.account_number == account_number).cloned())
+        Ok(state
+            .account_balances
+            .iter()
+            .find(|b| b.account_number == account_number)
+            .cloned())
     }
 
     async fn get_all_balances(&self) -> AccountingResult<Vec<AccountBalance>> {
@@ -187,7 +204,11 @@ impl JournalEntryRepository for SnapshotJournalEntryRepository {
 
     async fn find_by_id(&self, journal_id: Uuid) -> AccountingResult<Option<JournalEntry>> {
         let state = self.state.read().await;
-        Ok(state.journal_entries.iter().find(|e| e.journal_id == journal_id).cloned())
+        Ok(state
+            .journal_entries
+            .iter()
+            .find(|e| e.journal_id == journal_id)
+            .cloned())
     }
 
     async fn find_by_voucher_number(
@@ -358,8 +379,8 @@ impl LedgerRepository for SnapshotLedgerRepository {
             .iter()
             .filter(|t| {
                 t.account_number == account_number
-                    && start.map_or(true, |s| t.transaction_date >= s)
-                    && end.map_or(true, |e| t.transaction_date <= e)
+                    && start.is_none_or(|s| t.transaction_date >= s)
+                    && end.is_none_or(|e| t.transaction_date <= e)
             })
             .cloned()
             .collect())
@@ -495,7 +516,6 @@ impl StorageProvider for SnapshotStorageProviderInner {
 pub async fn create_snapshot_provider(
     store: Arc<dyn PersistenceStore + Send + Sync>,
 ) -> AccountingResult<SnapshotStorageProviderInner> {
-
     let instance_id = Uuid::new_v4();
     let state = if store.exists().await {
         let (snapshot, _meta) = store
@@ -506,13 +526,14 @@ pub async fn create_snapshot_provider(
             .map_err(|e| AccountingError::SerializationError(e.to_string()))?;
         accounting
     } else {
-        let mut initial = AccountingSnapshot::default();
-        initial.accounts = accounting_domain::default_bas_accounts();
+        let mut initial = AccountingSnapshot {
+            accounts: accounting_domain::default_bas_accounts(),
+            ..Default::default()
+        };
         for account in &initial.accounts {
-            initial.account_balances.push(AccountBalance::new(
-                account.account_number,
-                Decimal::ZERO,
-            ));
+            initial
+                .account_balances
+                .push(AccountBalance::new(account.account_number, Decimal::ZERO));
         }
         initial
     };
@@ -524,7 +545,6 @@ pub async fn create_snapshot_provider(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::traits::{AccountRepository, JournalEntryRepository, LedgerRepository};
     use accounting_domain::{
         Account, AccountType, CreateJournalEntryInput, CreateJournalEntryLineInput,
         JournalEntryService,
@@ -536,7 +556,9 @@ mod tests {
         // TempDir must outlive the store; leak it for the test duration
         std::mem::forget(dir);
         let json_store = kanban_persistence_json::JsonFileStore::new(&path);
-        create_snapshot_provider(Arc::new(json_store)).await.unwrap()
+        create_snapshot_provider(Arc::new(json_store))
+            .await
+            .unwrap()
     }
 
     #[tokio::test]
@@ -564,7 +586,10 @@ mod tests {
         let account = Account::new(9998, "Dup konto", AccountType::Assets);
         store.accounts().create(account.clone()).await.unwrap();
         let result = store.accounts().create(account).await;
-        assert!(matches!(result, Err(AccountingError::AccountAlreadyExists { .. })));
+        assert!(matches!(
+            result,
+            Err(AccountingError::AccountAlreadyExists { .. })
+        ));
     }
 
     #[tokio::test]
@@ -608,7 +633,11 @@ mod tests {
         let voucher_number = store.journal_entries().next_voucher_number().await.unwrap();
         let entry = JournalEntryService::create(input, voucher_number).unwrap();
         let saved = store.journal_entries().create(entry).await.unwrap();
-        let found = store.journal_entries().find_by_id(saved.journal_id).await.unwrap();
+        let found = store
+            .journal_entries()
+            .find_by_id(saved.journal_id)
+            .await
+            .unwrap();
         assert!(found.is_some());
     }
 
@@ -650,7 +679,11 @@ mod tests {
             reversed_by_transaction: None,
         };
         store.ledger().create_transaction(tx).await.unwrap();
-        let results = store.ledger().find_by_account(1930, None, None).await.unwrap();
+        let results = store
+            .ledger()
+            .find_by_account(1930, None, None)
+            .await
+            .unwrap();
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].account_number, 1930);
     }

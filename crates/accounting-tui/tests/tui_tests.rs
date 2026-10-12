@@ -10,7 +10,10 @@ async fn test_tui_storage_initializes_with_bas_accounts() {
     let storage = open_store(&path).await.unwrap();
     let svc = AccountingService::new(storage);
     let accounts = svc.list_active_accounts().await.unwrap();
-    assert!(!accounts.is_empty(), "TUI storage should start with seeded BAS accounts");
+    assert!(
+        !accounts.is_empty(),
+        "TUI storage should start with seeded BAS accounts"
+    );
 }
 
 #[tokio::test]

@@ -23,7 +23,11 @@ pub struct PeriodLock {
 }
 
 impl PeriodLock {
-    pub fn new(lock_date: NaiveDate, description: impl Into<String>, locked_by: impl Into<String>) -> Self {
+    pub fn new(
+        lock_date: NaiveDate,
+        description: impl Into<String>,
+        locked_by: impl Into<String>,
+    ) -> Self {
         Self {
             id: Uuid::new_v4(),
             lock_date,
