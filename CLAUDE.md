@@ -143,9 +143,11 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie export` (not available until the SIE rewrite). The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
 Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
+
+`sie import FILE` stores numbered vouchers under their original series and number through `VoucherStore::import_posted` (atomic, gap-free per series and year), keeping regdatum and sign. SIE cannot carry three fields, so an imported voucher has no `storno_of`/`stornoed_by` link, no `underlag`, and no per-line `vat_code`.
 
 ### `accounting-tui`
 Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidation` every mutation returns, and errors show in a footer status line.

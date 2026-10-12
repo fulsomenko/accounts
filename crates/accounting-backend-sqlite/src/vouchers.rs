@@ -3,7 +3,7 @@ use crate::lines::{load_lines, LineTable};
 use crate::posting;
 use crate::rows::{posted_from_rows, VoucherRow};
 use crate::SqliteBackend;
-use accounting_backend::{PostedFilter, PostingMeta, StorageResult, VoucherStore};
+use accounting_backend::{ImportItem, PostedFilter, PostingMeta, StorageResult, VoucherStore};
 use accounting_core::AccountingResult;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher};
 use accounting_domain::{AuditEvent, VoucherId};
@@ -84,6 +84,20 @@ impl VoucherStore for SqliteBackend {
         let posted = posting::post_in_tx(&mut tx, draft, &meta, None).await?;
         tx.commit().await.map_err(map_sqlx)?;
         Ok(posted)
+    }
+
+    async fn import_posted(
+        &self,
+        items: Vec<ImportItem>,
+        meta: PostingMeta<'_>,
+    ) -> AccountingResult<Vec<PostedVoucher>> {
+        let mut tx = self.begin_write().await?;
+        let mut stored = Vec::with_capacity(items.len());
+        for item in items {
+            stored.push(posting::import_in_tx(&mut tx, item, &meta).await?);
+        }
+        tx.commit().await.map_err(map_sqlx)?;
+        Ok(stored)
     }
 
     async fn get_posted(&self, id: VoucherId) -> AccountingResult<Option<PostedVoucher>> {

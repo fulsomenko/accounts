@@ -63,7 +63,7 @@ pub enum Commands {
         #[command(subcommand)]
         cmd: VatCommands,
     },
-    /// SIE export
+    /// SIE export and import
     Sie {
         #[command(subcommand)]
         cmd: SieCommands,
@@ -148,5 +148,10 @@ pub enum SieCommands {
         /// Output file
         #[arg(short, long, default_value = "export.se")]
         output: PathBuf,
+    },
+    /// Import a SIE 4 file (numbered vouchers keep their numbers)
+    Import {
+        /// Path to the .se / .si file
+        file: PathBuf,
     },
 }

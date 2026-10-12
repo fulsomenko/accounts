@@ -53,3 +53,18 @@ macro_rules! backend_contract_tests {
         }
     };
 }
+
+#[macro_export]
+macro_rules! backend_import_contract_tests {
+    ($make:path) => {
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_preserves_number_and_registered_at);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_rejects_duplicate_number);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_rejects_gap);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_batch_is_atomic);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_rejects_closed_year);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_rejects_locked_period);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_appends_audit_event_per_voucher);
+        $crate::backend_contract_tests!(@case $make, import, contract_import_posted_rejects_already_posted_id);
+        $crate::backend_contract_tests!(@case $make, import, contract_post_after_import_continues_sequence);
+    };
+}

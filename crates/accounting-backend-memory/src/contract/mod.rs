@@ -5,6 +5,7 @@ pub mod audit;
 pub mod close_year;
 pub mod drafts;
 pub mod fixture;
+pub mod import;
 pub mod macros;
 pub mod master_data;
 pub mod numbering;

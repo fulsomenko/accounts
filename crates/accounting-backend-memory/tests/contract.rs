@@ -8,6 +8,7 @@ async fn memory_backend() -> Arc<dyn AccountingBackend> {
 }
 
 accounting_backend_memory::backend_contract_tests!(memory_backend);
+accounting_backend_memory::backend_import_contract_tests!(memory_backend);
 
 #[test]
 fn test_every_contract_fn_is_listed_in_the_macro() {

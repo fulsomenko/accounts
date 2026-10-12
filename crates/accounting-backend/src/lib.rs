@@ -9,8 +9,8 @@ pub use error::{StorageError, StorageResult};
 pub use factory::{BackendFactory, BackendRegistry};
 pub use filters::{AuditFilter, PostedFilter};
 pub use posting::{
-    check_close, ensure_closing_year, prepare_post, resolve_year, year_closed_event,
-    CloseYearRequest, PostingInputs, PostingMeta, PreparedPost,
+    check_close, ensure_closing_year, prepare_import, prepare_post, resolve_year,
+    year_closed_event, CloseYearRequest, ImportItem, PostingInputs, PostingMeta, PreparedPost,
 };
 pub use stores::{
     AccountStore, AccountingBackend, AuditLog, FiscalYearStore, SettingsStore, VoucherStore,
@@ -125,6 +125,13 @@ mod tests {
             _draft: DraftVoucher,
             _meta: PostingMeta<'_>,
         ) -> AccountingResult<PostedVoucher> {
+            unimplemented!()
+        }
+        async fn import_posted(
+            &self,
+            _items: Vec<ImportItem>,
+            _meta: PostingMeta<'_>,
+        ) -> AccountingResult<Vec<PostedVoucher>> {
             unimplemented!()
         }
         async fn get_posted(&self, _id: VoucherId) -> AccountingResult<Option<PostedVoucher>> {

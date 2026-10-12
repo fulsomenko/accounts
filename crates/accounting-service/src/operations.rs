@@ -1,4 +1,4 @@
-use crate::context::YearClose;
+use crate::context::{ImportSummary, YearClose};
 use crate::inputs::{
     AccountFilter, AnyVoucher, AuditFilter, InitCompany, NewAccount, NewDraft, PostedFilter,
     SettingsUpdate,
@@ -103,4 +103,8 @@ pub trait AccountingOperations: Send + Sync {
 
     /// SIE 4E export of one fiscal year as CP437 bytes.
     async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>>;
+
+    /// Parses SIE 4 bytes and imports them. Numbered vouchers keep series and number;
+    /// unnumbered ones (type 4I) become drafts.
+    async fn import_sie4(&self, bytes: &[u8]) -> AccountingResult<(ImportSummary, Invalidation)>;
 }

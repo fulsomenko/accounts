@@ -27,6 +27,7 @@ use accounting_domain::{AccountNumber, Amount, Clock, FiscalYearId, IdGen, Serie
 use async_trait::async_trait;
 use chrono::NaiveDate;
 pub use fiscal_years::YearClose;
+pub use sie::ImportSummary;
 use std::sync::Arc;
 
 /// Operations over an `AccountingBackend` with an injected clock and id generator.
@@ -270,5 +271,8 @@ impl AccountingOperations for AccountingContext {
     }
     async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>> {
         self.export_sie4_impl(year).await
+    }
+    async fn import_sie4(&self, bytes: &[u8]) -> AccountingResult<(ImportSummary, Invalidation)> {
+        self.import_sie4_impl(bytes).await
     }
 }

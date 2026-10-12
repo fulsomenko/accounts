@@ -12,3 +12,4 @@ async fn sqlite_backend() -> Arc<dyn AccountingBackend> {
 }
 
 accounting_backend_memory::backend_contract_tests!(sqlite_backend);
+accounting_backend_memory::backend_import_contract_tests!(sqlite_backend);

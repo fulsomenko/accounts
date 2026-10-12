@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use crate::filters::{AuditFilter, PostedFilter};
-use crate::posting::{CloseYearRequest, PostingMeta};
+use crate::posting::{CloseYearRequest, ImportItem, PostingMeta};
 
 /// Chart of accounts. Every mutation carries the `AuditEvent` appended in the same atomic unit.
 #[async_trait]
@@ -99,6 +99,17 @@ pub trait VoucherStore: Send + Sync {
         draft: DraftVoucher,
         meta: PostingMeta<'_>,
     ) -> AccountingResult<PostedVoucher>;
+    /// Stores already-numbered posted vouchers (SIE import) as ONE atomic unit: for each item in
+    /// order, inside a single write lock or transaction, the adapter loads the posting inputs,
+    /// reads MAX(seq) for (year, series), calls `prepare_import`, persists the voucher and its
+    /// lines and appends the event. Any failure (duplicate number, gap, closed year, locked
+    /// period, validation) leaves nothing written. Returns the stored vouchers in input order.
+    /// `meta.posted_by` is the audit actor; each voucher keeps its own `posted_by`.
+    async fn import_posted(
+        &self,
+        items: Vec<ImportItem>,
+        meta: PostingMeta<'_>,
+    ) -> AccountingResult<Vec<PostedVoucher>>;
     async fn get_posted(&self, id: VoucherId) -> AccountingResult<Option<PostedVoucher>>;
     /// Ordered by (date, series, seq) ascending. Never returns drafts.
     async fn list_posted(&self, filter: &PostedFilter) -> AccountingResult<Vec<PostedVoucher>>;

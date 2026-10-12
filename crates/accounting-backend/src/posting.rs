@@ -3,7 +3,8 @@ use accounting_domain::audit::AuditKind;
 use accounting_domain::chart::Account;
 use accounting_domain::period::FiscalYear;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher, PostingCheck, VoucherNumber};
-use accounting_domain::{AuditEvent, Clock, CompanySettings, FiscalYearId, IdGen};
+use accounting_domain::{AuditEvent, Clock, CompanySettings, FiscalYearId, FixedClock, IdGen};
+use chrono::{DateTime, Utc};
 
 /// Who posts, when, and with which ids. Adapters never mint ids or read the clock themselves.
 #[derive(Clone, Copy)]
@@ -83,6 +84,62 @@ pub fn prepare_post(
         updated_original,
         events,
     })
+}
+
+/// One already-numbered voucher from an import.
+#[derive(Debug, Clone)]
+pub struct ImportItem {
+    pub draft: DraftVoucher,
+    pub number: VoucherNumber,
+    pub registered_at: DateTime<Utc>,
+    pub posted_by: String,
+}
+
+/// Prepares one imported voucher given `last_seq` = MAX(seq) for its (year, series), including
+/// items already applied in the same batch. The number must continue the series exactly.
+pub fn prepare_import(
+    item: ImportItem,
+    last_seq: u32,
+    inputs: &PostingInputs<'_>,
+    meta: &PostingMeta<'_>,
+) -> AccountingResult<PreparedPost> {
+    let year = resolve_year(&item.draft, inputs)?;
+    check_import_number(&item.number, year, last_seq)?;
+    let clock = FixedClock::new(item.registered_at);
+    let posted = item
+        .draft
+        .post(item.number, &inputs.check(), &clock, &item.posted_by)?;
+    let kind = AuditKind::VoucherImported {
+        id: posted.id(),
+        number: posted.number().clone(),
+    };
+    let events = vec![AuditEvent::new(meta.ids, meta.clock, meta.posted_by, kind)];
+    Ok(PreparedPost {
+        posted,
+        updated_original: None,
+        events,
+    })
+}
+
+fn check_import_number(
+    number: &VoucherNumber,
+    year: FiscalYearId,
+    last_seq: u32,
+) -> AccountingResult<()> {
+    if number.year != year {
+        return Err(conflict(format!(
+            "voucher {number} belongs to fiscal year {year}, not {}",
+            number.year
+        )));
+    }
+    let next = allocate_seq(last_seq)?;
+    if number.seq != next {
+        return Err(conflict(format!(
+            "series {} in {year} continues at {next}, got {}",
+            number.series, number.seq
+        )));
+    }
+    Ok(())
 }
 
 fn allocate_seq(last_seq: u32) -> AccountingResult<u32> {

@@ -5,8 +5,8 @@ use crate::lines::{insert_lines, LineTable};
 use crate::vouchers::load_posted;
 use crate::{accounts, fiscal_years, settings};
 use accounting_backend::{
-    ensure_closing_year, prepare_post, resolve_year, CloseYearRequest, PostingInputs, PostingMeta,
-    PreparedPost, StorageError, StorageResult,
+    ensure_closing_year, prepare_import, prepare_post, resolve_year, CloseYearRequest, ImportItem,
+    PostingInputs, PostingMeta, PreparedPost, StorageError, StorageResult,
 };
 use accounting_core::AccountingResult;
 use accounting_domain::chart::Account;
@@ -85,6 +85,30 @@ pub(crate) async fn post_in_tx(
     }
     let last = last_seq(conn, year, &draft.series).await?;
     let prepared = prepare_post(draft, year, last, &inputs, meta)?;
+    persist_prepared(conn, &prepared).await?;
+    Ok(prepared.posted)
+}
+
+/// Validates and persists one already-numbered voucher inside the caller's write transaction.
+pub(crate) async fn import_in_tx(
+    conn: &mut SqliteConnection,
+    item: ImportItem,
+    meta: &PostingMeta<'_>,
+) -> AccountingResult<PostedVoucher> {
+    if is_posted(conn, &item.draft.id.as_uuid().to_string()).await? {
+        return Err(
+            StorageError::Conflict(format!("voucher {} is already posted", item.draft.id)).into(),
+        );
+    }
+    let loaded = load(conn, &item.draft).await?;
+    let inputs = PostingInputs {
+        accounts: &loaded.accounts,
+        years: &loaded.years,
+        settings: &loaded.settings,
+        storno_original: None,
+    };
+    let last = last_seq(conn, item.number.year, &item.number.series).await?;
+    let prepared = prepare_import(item, last, &inputs, meta)?;
     persist_prepared(conn, &prepared).await?;
     Ok(prepared.posted)
 }

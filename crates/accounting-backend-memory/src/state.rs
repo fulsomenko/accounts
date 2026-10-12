@@ -1,6 +1,6 @@
 use accounting_backend::{
-    prepare_post, resolve_year, PostingInputs, PostingMeta, PreparedPost, StorageError,
-    StorageResult,
+    prepare_import, prepare_post, resolve_year, ImportItem, PostingInputs, PostingMeta,
+    PreparedPost, StorageError, StorageResult,
 };
 use accounting_core::AccountingResult;
 use accounting_domain::chart::Account;
@@ -98,6 +98,40 @@ impl State {
         let year = resolve_year(&draft, &inputs)?;
         let last_seq = self.last_seq(year, &draft.series);
         let prepared = prepare_post(draft, year, last_seq, &inputs, meta)?;
+        for event in &prepared.events {
+            self.check_event(event)?;
+        }
+        Ok(prepared)
+    }
+
+    pub(crate) fn prepare_imported(
+        &self,
+        item: ImportItem,
+        meta: &PostingMeta<'_>,
+    ) -> AccountingResult<PreparedPost> {
+        if self.find_posted(item.draft.id).is_some() {
+            return Err(StorageError::Conflict(format!(
+                "voucher {} is already posted",
+                item.draft.id
+            ))
+            .into());
+        }
+        let settings = self
+            .settings
+            .as_ref()
+            .ok_or_else(|| StorageError::NotFound {
+                entity: "settings",
+                id: "singleton".into(),
+            })?;
+        let accounts = self.accounts_for(&item.draft);
+        let inputs = PostingInputs {
+            accounts: &accounts,
+            years: &self.years,
+            settings,
+            storno_original: None,
+        };
+        let last_seq = self.last_seq(item.number.year, &item.number.series);
+        let prepared = prepare_import(item, last_seq, &inputs, meta)?;
         for event in &prepared.events {
             self.check_event(event)?;
         }
