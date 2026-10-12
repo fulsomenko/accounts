@@ -1,16 +1,16 @@
-use crate::voucher_form::{FormFocus, FormMode, LineField, VoucherForm};
+use super::{FormFocus, FormMode, LineField, VoucherForm};
 use accounting_domain::chart::Account;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 /// What the app must do after a key was applied to the form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum FormOutcome {
+pub(crate) enum FormOutcome {
     Stay,
     SaveDraft,
     StashAsWip,
 }
 
-pub(super) fn handle_form_key(
+pub(crate) fn handle_form_key(
     form: &mut VoucherForm,
     key: KeyEvent,
     accounts: &[Account],
@@ -81,7 +81,10 @@ fn normal_key(form: &mut VoucherForm, code: KeyCode, accounts: &[Account]) {
 }
 
 fn enter_insert(form: &mut VoucherForm) {
-    if matches!(form.focused, FormFocus::Line(_, LineField::Side)) {
+    if matches!(
+        form.focused,
+        FormFocus::Line(_, LineField::Side | LineField::VatCode)
+    ) {
         form.type_char(' ');
     } else {
         form.mode = FormMode::Insert;
@@ -90,14 +93,6 @@ fn enter_insert(form: &mut VoucherForm) {
 
 fn insert_key(form: &mut VoucherForm, code: KeyCode, accounts: &[Account]) {
     match code {
-        KeyCode::Char('+') => {
-            form.add_line();
-            form.mode = FormMode::Normal;
-        }
-        KeyCode::Char('-') => {
-            form.remove_last_line();
-            form.mode = FormMode::Normal;
-        }
         KeyCode::Enter | KeyCode::Tab if form.has_suggestions() => {
             accept_suggestion(form, accounts)
         }

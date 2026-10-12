@@ -1,17 +1,16 @@
 use super::state::{voucher_rows, ViewMode, VoucherRow};
 use super::App;
-use crate::draft_convert::{from_draft, to_new_draft};
+use crate::form::VoucherForm;
 use crate::views::{FiscalYearsState, HuvudbokState, LoadRequest, PeriodSelector, ReportsState};
-use crate::voucher_form::VoucherForm;
 use accounting_service::AccountingOperations;
 use kanban_view::ListComponent;
 
 impl App {
     pub(super) async fn save_draft(&mut self, form: VoucherForm) {
-        let new = match to_new_draft(&form) {
+        let new = match form.to_new_draft(&self.data.accounts) {
             Ok(new) => new,
-            Err(message) => {
-                self.status.error(message);
+            Err(error) => {
+                self.status.error(error.to_string());
                 return;
             }
         };
@@ -54,6 +53,45 @@ impl App {
         }
     }
 
+    pub(super) async fn delete_selected(&mut self) {
+        let draft_id = match self.selected_voucher_row() {
+            Some(VoucherRow::Draft(i)) => self.data.drafts.get(i).map(|d| d.id),
+            Some(_) => {
+                self.status.error("only drafts can be deleted");
+                return;
+            }
+            None => return,
+        };
+        let Some(id) = draft_id else {
+            return;
+        };
+        let result = self.ctx.delete_draft(id).await;
+        if let Some(inv) = self.ok_or_status(result) {
+            self.apply(inv).await;
+            self.status.success("Draft deleted");
+        }
+    }
+
+    pub(super) async fn storno_selected(&mut self) {
+        let posted_id = match self.selected_voucher_row() {
+            Some(VoucherRow::Posted(i)) => self.data.posted.get(i).map(|p| p.id()),
+            Some(_) => {
+                self.status.error("only posted vouchers can be stornoed");
+                return;
+            }
+            None => return,
+        };
+        let Some(id) = posted_id else {
+            return;
+        };
+        let result = self.ctx.storno(id, self.ctx.today()).await;
+        if let Some((storno, inv)) = self.ok_or_status(result) {
+            self.apply(inv).await;
+            self.status
+                .success(format!("Storno {} posted", storno.number()));
+        }
+    }
+
     pub(super) fn open_selected_voucher(&mut self) {
         match self.selected_voucher_row() {
             Some(VoucherRow::Wip) => self.new_or_resume_form(),
@@ -71,8 +109,7 @@ impl App {
         let Some(draft) = self.data.drafts.get(index) else {
             return;
         };
-        let mut form = from_draft(draft);
-        form.resolve_names(&self.data.accounts);
+        let form = VoucherForm::from_draft(draft, &self.data.accounts);
         self.mode = ViewMode::VoucherEdit(form);
     }
 

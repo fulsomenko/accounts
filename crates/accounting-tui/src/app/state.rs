@@ -1,5 +1,5 @@
+use crate::form::VoucherForm;
 use crate::views::{FiscalYearsState, HuvudbokState, ReportsState};
-use crate::voucher_form::VoucherForm;
 use accounting_domain::chart::Account;
 use accounting_domain::reports::Balances;
 use accounting_domain::settings::CompanySettings;

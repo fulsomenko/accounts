@@ -1,3 +1,4 @@
+use crate::app::state::ViewMode;
 use crate::views::ReportKind;
 use crossterm::event::KeyCode;
 
@@ -13,6 +14,7 @@ pub(crate) enum ViewId {
     Accounts,
     Huvudbok,
     Vouchers,
+    VoucherForm,
     FiscalYears,
 }
 
@@ -28,12 +30,15 @@ const DOWN: KeyHint = hint(KeyCode::Char('j'), "j", "scroll");
 const UP: KeyHint = hint(KeyCode::Char('k'), "k", "scroll");
 const BACK: KeyHint = hint(KeyCode::Esc, "Esc", "back");
 
+pub(crate) const HELP_HINT: KeyHint = hint(KeyCode::Char('?'), "?", "hjälp");
+
 /// Keys handled by the tab switcher and quit in every view outside the voucher form.
 pub(crate) const GLOBAL_HINTS: &[KeyHint] = &[
     hint(KeyCode::Char('1'), "1", "accounts"),
     hint(KeyCode::Char('2'), "2", "vouchers"),
     hint(KeyCode::Char('3'), "3", "reports"),
     hint(KeyCode::Char('4'), "4", "fiscal years"),
+    HELP_HINT,
     hint(KeyCode::Char('q'), "q", "quit"),
 ];
 
@@ -45,7 +50,21 @@ const VOUCHERS: &[KeyHint] = &[
     hint(KeyCode::Char('n'), "n", "new"),
     hint(KeyCode::Enter, "Enter", "edit draft"),
     hint(KeyCode::Char('P'), "P", "post draft"),
+    hint(KeyCode::Char('D'), "D", "delete draft"),
+    hint(KeyCode::Char('S'), "S", "storno posted"),
     BACK,
+];
+
+const VOUCHER_FORM: &[KeyHint] = &[
+    DOWN,
+    UP,
+    hint(KeyCode::Char('i'), "i/Enter", "edit field"),
+    hint(KeyCode::Char(' '), "Space", "toggle D/C or next VAT code"),
+    hint(KeyCode::Char('+'), "+", "add line"),
+    hint(KeyCode::Char('-'), "-", "remove last line"),
+    hint(KeyCode::Char('s'), "Ctrl-S", "save draft"),
+    hint(KeyCode::Esc, "Esc", "normal mode, then back"),
+    HELP_HINT,
 ];
 
 const HUVUDBOK: &[KeyHint] = &[
@@ -86,6 +105,7 @@ pub(crate) fn hints(view: ViewId) -> &'static [KeyHint] {
         ViewId::Accounts => ACCOUNTS,
         ViewId::Huvudbok => HUVUDBOK,
         ViewId::Vouchers => VOUCHERS,
+        ViewId::VoucherForm => VOUCHER_FORM,
         ViewId::FiscalYears => FISCAL_YEARS,
     }
 }
@@ -96,6 +116,23 @@ pub(crate) fn report_hints(kind: ReportKind) -> &'static [KeyHint] {
         ReportKind::BalansRakning => BALANSRAKNING,
         ReportKind::Saldobalans | ReportKind::ResultatRakning | ReportKind::Moms => REPORTS,
     }
+}
+
+/// Every key of the active view, including the global keys where they apply.
+pub(crate) fn mode_hints(mode: &ViewMode) -> Vec<KeyHint> {
+    let (local, global) = match mode {
+        ViewMode::ChartOfAccounts => (hints(ViewId::Accounts), true),
+        ViewMode::Huvudbok { .. } => (hints(ViewId::Huvudbok), true),
+        ViewMode::Vouchers { .. } => (hints(ViewId::Vouchers), true),
+        ViewMode::VoucherEdit(_) => (hints(ViewId::VoucherForm), false),
+        ViewMode::Reports { state } => (report_hints(state.kind), true),
+        ViewMode::FiscalYears { .. } => (hints(ViewId::FiscalYears), true),
+    };
+    let mut all = local.to_vec();
+    if global {
+        all.extend_from_slice(GLOBAL_HINTS);
+    }
+    all
 }
 
 fn join(hints: &[KeyHint]) -> String {
@@ -131,10 +168,10 @@ pub(crate) fn report_footer_text(kind: ReportKind) -> String {
     footer(report_hints(kind))
 }
 
-pub(crate) fn form_footer(mode: &crate::voucher_form::FormMode) -> &'static str {
-    use crate::voucher_form::FormMode;
+pub(crate) fn form_footer(mode: &crate::form::FormMode) -> &'static str {
+    use crate::form::FormMode;
     match mode {
-        FormMode::Normal => "hjkl/arrows: navigate  i/Enter/Space: insert  +/-: lines  Ctrl-S: save draft  Esc: back",
+        FormMode::Normal => "hjkl/arrows: navigate  i/Enter/Space: insert  +/-: lines  Ctrl-S: save draft  ?: help  Esc: back",
         FormMode::Insert => "Esc: normal mode  Enter: confirm field  Ctrl-S: save draft  (type to edit)",
     }
 }
@@ -148,6 +185,12 @@ mod tests {
         let text = footer_text(ViewId::Accounts);
         assert!(text.starts_with("j/k: scroll  Enter: huvudbok"), "{text}");
         assert!(text.ends_with("q: quit"), "{text}");
+    }
+
+    #[test]
+    fn test_footer_lists_the_help_key_before_quit() {
+        let text = footer_text(ViewId::Accounts);
+        assert!(text.ends_with("?: hjälp  q: quit"), "{text}");
     }
 
     #[test]

@@ -1,7 +1,6 @@
-use super::form_keys::{handle_form_key, FormOutcome};
 use super::state::ViewMode;
 use super::App;
-use crate::voucher_form::VoucherForm;
+use crate::form::{handle_form_key, FormMode, FormOutcome, VoucherForm};
 use crossterm::event::{KeyCode, KeyEvent};
 use kanban_tui::events::should_quit;
 use kanban_view::ListComponent;
@@ -24,7 +23,30 @@ fn nav_direction(code: KeyCode) -> Option<bool> {
 }
 
 impl App {
+    fn toggles_help(&self, key: &KeyEvent) -> bool {
+        let typing_in_form =
+            matches!(&self.mode, ViewMode::VoucherEdit(f) if f.mode == FormMode::Insert);
+        key.code == KeyCode::Char('?') && !typing_in_form && !self.captures_input()
+    }
+
+    fn handle_help_key(&mut self, key: &KeyEvent) -> bool {
+        if self.help_open {
+            if matches!(key.code, KeyCode::Esc | KeyCode::Char('?')) {
+                self.help_open = false;
+            }
+            return true;
+        }
+        if self.toggles_help(key) {
+            self.help_open = true;
+            return true;
+        }
+        false
+    }
+
     pub(super) async fn dispatch_key(&mut self, key: KeyEvent) {
+        if self.handle_help_key(&key) {
+            return;
+        }
         if self.is_editing() {
             self.on_form(key).await;
             return;
@@ -93,6 +115,8 @@ impl App {
             KeyCode::Char('n') => self.new_or_resume_form(),
             KeyCode::Enter | KeyCode::Char('e') => self.open_selected_voucher(),
             KeyCode::Char('P') => self.post_selected().await,
+            KeyCode::Char('D') => self.delete_selected().await,
+            KeyCode::Char('S') => self.storno_selected().await,
             KeyCode::Esc => self.mode = ViewMode::ChartOfAccounts,
             _ => {}
         }

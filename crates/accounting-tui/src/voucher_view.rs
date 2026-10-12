@@ -1,6 +1,6 @@
 use crate::app::state::{voucher_rows, AppData, VoucherRow};
+use crate::form::VoucherForm;
 use crate::list_panel::{render_list_panel, row_style, ListPanel};
-use crate::voucher_form::VoucherForm;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher, VoucherLine};
 use accounting_domain::{AccountNumber, Amount};
 use kanban_tui::theme::colors::{HIGHLIGHT_TEXT, LABEL_TEXT, NORMAL_TEXT};
@@ -54,30 +54,58 @@ fn row_lines<'a>(
         Some(VoucherRow::Draft(i)) => data
             .drafts
             .get(*i)
-            .map_or_else(Vec::new, |d| draft_lines(d, data, bg, selected)),
+            .map_or_else(Vec::new, |d| draft_lines(d, *i, data, bg, selected)),
         Some(VoucherRow::Posted(i)) => data
             .posted
             .get(*i)
-            .map_or_else(Vec::new, |p| posted_lines(p, data, bg, selected)),
+            .map_or_else(Vec::new, |p| posted_lines(p, *i, data, bg, selected)),
         None => Vec::new(),
     }
 }
 
-fn draft_lines<'a>(d: &DraftVoucher, data: &AppData, bg: Style, selected: bool) -> Vec<Line<'a>> {
+pub(crate) fn row_status_color(row: &VoucherRow) -> Color {
+    match row {
+        VoucherRow::Wip | VoucherRow::Draft(_) => Color::Yellow,
+        VoucherRow::Posted(_) => Color::Green,
+    }
+}
+
+fn draft_lines<'a>(
+    d: &DraftVoucher,
+    index: usize,
+    data: &AppData,
+    bg: Style,
+    selected: bool,
+) -> Vec<Line<'a>> {
+    let color = row_status_color(&VoucherRow::Draft(index));
     let head = head_line(
         "draft",
         d.date,
         &d.description,
-        "draft",
+        ("draft", color),
         total(&d.lines),
         bg,
     );
     with_detail(head, &d.lines, data, selected)
 }
 
-fn posted_lines<'a>(p: &PostedVoucher, data: &AppData, bg: Style, selected: bool) -> Vec<Line<'a>> {
+fn posted_lines<'a>(
+    p: &PostedVoucher,
+    index: usize,
+    data: &AppData,
+    bg: Style,
+    selected: bool,
+) -> Vec<Line<'a>> {
     let number = p.number().to_string();
-    let head = head_line(&number, p.date(), p.description(), "posted", p.total(), bg);
+    let color = row_status_color(&VoucherRow::Posted(index));
+    let head = head_line(
+        &number,
+        p.date(),
+        p.description(),
+        ("posted", color),
+        p.total(),
+        bg,
+    );
     with_detail(head, p.lines(), data, selected)
 }
 
@@ -114,15 +142,10 @@ fn head_line<'a>(
     label: &str,
     date: chrono::NaiveDate,
     description: &str,
-    status: &str,
+    (status, status_color): (&str, Color),
     amount: Amount,
     bg: Style,
 ) -> Line<'a> {
-    let status_color = if status == "posted" {
-        Color::Green
-    } else {
-        Color::Yellow
-    };
     Line::from(vec![
         Span::styled(format!("{:<10} ", label), bg.fg(Color::Cyan)),
         Span::styled(format!("{:<12} ", date), bg.fg(LABEL_TEXT)),
@@ -185,5 +208,17 @@ pub(crate) fn truncate(s: &str, max: usize) -> String {
         s.to_string()
     } else {
         format!("{}…", s.chars().take(max - 1).collect::<String>())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_draft_row_is_yellow_and_posted_row_green_by_type() {
+        assert_eq!(row_status_color(&VoucherRow::Draft(0)), Color::Yellow);
+        assert_eq!(row_status_color(&VoucherRow::Wip), Color::Yellow);
+        assert_eq!(row_status_color(&VoucherRow::Posted(0)), Color::Green);
     }
 }

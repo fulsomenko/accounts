@@ -1,7 +1,24 @@
+mod balance_preview;
+mod focus;
+mod keys;
+mod validate;
+mod vat;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod validate_tests;
+
+pub(crate) use balance_preview::balance_preview;
+pub(crate) use focus::{FormFocus, LineField};
+pub(crate) use keys::{handle_form_key, FormOutcome};
+pub(crate) use vat::{next_vat_code, vat_code_label};
+
 use accounting_domain::chart::Account;
 use accounting_domain::{AccountNumber, Amount, VatCode, VoucherId};
 use chrono::NaiveDate;
 use std::str::FromStr;
+use validate::parse_underlag;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Side {
@@ -52,20 +69,6 @@ impl FormLine {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum LineField {
-    Account,
-    Side,
-    Amount,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum FormFocus {
-    Date,
-    Description,
-    Line(usize, LineField),
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub enum FormMode {
     Normal,
     Insert,
@@ -80,6 +83,7 @@ pub struct VoucherForm {
     pub focused: FormFocus,
     pub mode: FormMode,
     pub underlag: Vec<String>,
+    pub underlag_text: String,
     pub suggestions: Vec<(AccountNumber, String)>,
     pub suggestion_cursor: usize,
 }
@@ -94,6 +98,7 @@ impl VoucherForm {
             focused: FormFocus::Date,
             mode: FormMode::Normal,
             underlag: Vec::new(),
+            underlag_text: String::new(),
             suggestions: Vec::new(),
             suggestion_cursor: 0,
         }
@@ -188,20 +193,29 @@ impl VoucherForm {
                 }
             }
             FormFocus::Description => self.description.push(c),
+            FormFocus::Underlag => self.push_underlag(c),
             FormFocus::Line(i, LineField::Account) => {
                 if c.is_ascii_digit() {
                     self.lines[*i].account.push(c);
                 }
             }
-            FormFocus::Line(i, LineField::Amount) => {
-                if c.is_ascii_digit() || c == '.' {
-                    self.lines[*i].amount.push(c);
-                }
-            }
+            FormFocus::Line(i, LineField::Amount) => match c {
+                '0'..='9' | '.' => self.lines[*i].amount.push(c),
+                ',' => self.lines[*i].amount.push('.'),
+                _ => {}
+            },
             FormFocus::Line(i, LineField::Side) => {
                 self.lines[*i].side = self.lines[*i].side.toggle();
             }
+            FormFocus::Line(i, LineField::VatCode) => {
+                self.lines[*i].vat_code = next_vat_code(self.lines[*i].vat_code);
+            }
         }
+    }
+
+    fn push_underlag(&mut self, c: char) {
+        self.underlag_text.push(c);
+        self.underlag = parse_underlag(&self.underlag_text);
     }
 
     pub fn backspace(&mut self) {
@@ -212,6 +226,10 @@ impl VoucherForm {
             FormFocus::Description => {
                 self.description.pop();
             }
+            FormFocus::Underlag => {
+                self.underlag_text.pop();
+                self.underlag = parse_underlag(&self.underlag_text);
+            }
             FormFocus::Line(i, LineField::Account) => {
                 self.lines[*i].account.pop();
             }
@@ -220,36 +238,6 @@ impl VoucherForm {
             }
             _ => {}
         }
-    }
-
-    pub fn focus_next(&mut self) {
-        self.focused = match &self.focused.clone() {
-            FormFocus::Date => FormFocus::Description,
-            FormFocus::Description => FormFocus::Line(0, LineField::Account),
-            FormFocus::Line(i, LineField::Account) => FormFocus::Line(*i, LineField::Side),
-            FormFocus::Line(i, LineField::Side) => FormFocus::Line(*i, LineField::Amount),
-            FormFocus::Line(i, LineField::Amount) => {
-                let next = i + 1;
-                if next < self.lines.len() {
-                    FormFocus::Line(next, LineField::Account)
-                } else {
-                    FormFocus::Date
-                }
-            }
-        };
-    }
-
-    pub fn focus_prev(&mut self) {
-        self.focused = match &self.focused.clone() {
-            FormFocus::Date => {
-                FormFocus::Line(self.lines.len().saturating_sub(1), LineField::Amount)
-            }
-            FormFocus::Description => FormFocus::Date,
-            FormFocus::Line(0, LineField::Account) => FormFocus::Description,
-            FormFocus::Line(i, LineField::Account) => FormFocus::Line(*i - 1, LineField::Amount),
-            FormFocus::Line(i, LineField::Side) => FormFocus::Line(*i, LineField::Account),
-            FormFocus::Line(i, LineField::Amount) => FormFocus::Line(*i, LineField::Side),
-        };
     }
 
     pub fn add_line(&mut self) {

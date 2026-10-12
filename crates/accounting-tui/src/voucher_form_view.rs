@@ -1,6 +1,8 @@
-use crate::voucher_form::{FormFocus, FormLine, FormMode, LineField, Side, VoucherForm};
+use crate::form::{
+    balance_preview, vat_code_label, FormFocus, FormLine, FormMode, LineField, VoucherForm,
+};
 use crate::voucher_view::truncate;
-use accounting_domain::reports::{presented, Balances};
+use accounting_domain::reports::Balances;
 use accounting_domain::{AccountNumber, Amount};
 use kanban_tui::{
     components::panel::PanelConfig,
@@ -69,11 +71,16 @@ fn header_lines<'a>(form: &VoucherForm) -> Vec<Line<'a>> {
             &form.description,
             form.focused == FormFocus::Description,
         ),
+        field_line(
+            "Underlag:",
+            &form.underlag_text,
+            form.focused == FormFocus::Underlag,
+        ),
         Line::raw(""),
         Line::from(Span::styled(
             format!(
-                "  {:<8}  {:<4}  {:<12}  {:<30}  {}",
-                "Account", "D/C", "Amount", "Name", "Balance"
+                "  {:<8}  {:<4}  {:<12}  {:<7}  {:<30}  {}",
+                "Account", "D/C", "Amount", "VAT", "Name", "Balance"
             ),
             Style::default().fg(LABEL_TEXT),
         )),
@@ -120,10 +127,16 @@ fn line_row<'a>(
         Span::raw("  "),
         Span::styled(format!("{:<12}", line.amount), amt_style),
         cursor(amt_active, amt_style),
+        vat_span(line, focused(LineField::VatCode)),
         name_span(line),
     ];
     row.extend(balance_spans(line, balances));
     Line::from(row)
+}
+
+fn vat_span<'a>(line: &FormLine, active: bool) -> Span<'a> {
+    let label = format!("[{}]", vat_code_label(line.vat_code));
+    Span::styled(format!("{label:<7}"), cell_style(active, Color::Magenta))
 }
 
 fn amount_color(line: &FormLine) -> Color {
@@ -158,23 +171,22 @@ fn balance_spans<'a>(line: &FormLine, balances: Option<&Balances>) -> Vec<Span<'
     let muted = Style::default().fg(LABEL_TEXT);
     match Amount::from_str(&line.amount) {
         Ok(amt) if amt > Amount::ZERO => {
-            let projected = match line.side {
-                Side::Debit => current + amt,
-                Side::Credit => current - amt,
-            };
-            let shown_projected = presented(number, projected);
-            let color = if shown_projected >= Amount::ZERO {
-                HIGHLIGHT_TEXT
-            } else {
+            let p = balance_preview(number, current, line.side.clone(), amt);
+            let color = if p.against_normal {
                 Color::Red
+            } else {
+                HIGHLIGHT_TEXT
             };
             vec![
-                Span::styled(presented(number, current).to_string(), muted),
+                Span::styled(p.current.to_string(), muted),
                 Span::styled(" → ", muted),
-                Span::styled(shown_projected.to_string(), Style::default().fg(color)),
+                Span::styled(p.projected.to_string(), Style::default().fg(color)),
             ]
         }
-        _ => vec![Span::styled(presented(number, current).to_string(), muted)],
+        _ => {
+            let p = balance_preview(number, current, line.side.clone(), Amount::ZERO);
+            vec![Span::styled(p.current.to_string(), muted)]
+        }
     }
 }
 

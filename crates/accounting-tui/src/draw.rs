@@ -1,6 +1,7 @@
 use crate::app::state::{Tab, ViewMode};
 use crate::app::App;
-use crate::keymap::{footer_text, form_footer, report_footer_text, ViewId};
+use crate::help_popup::render_help_popup;
+use crate::keymap::{footer_text, form_footer, mode_hints, report_footer_text, ViewId};
 use crate::{accounts_view, views, voucher_form_view, voucher_view};
 use kanban_tui::theme::colors::{HIGHLIGHT_TEXT, LABEL_TEXT, NORMAL_TEXT, SELECTED_BG};
 use ratatui::{
@@ -31,6 +32,9 @@ pub(crate) fn draw_ui(f: &mut Frame, app: &App) {
         );
     }
     render_content(f, chunks[1], app);
+    if app.help_open {
+        render_help_popup(f, f.area(), &mode_hints(&app.mode));
+    }
     render_footer(f, chunks[2], app);
 }
 

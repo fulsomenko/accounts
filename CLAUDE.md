@@ -172,7 +172,9 @@ Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidatio
 
 Flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`), `--actor <name>` (recorded as `posted_by`, env `ACCOUNTING_ACTOR`, default `tui`).
 
-Tabs: `1` Konton, `2` Verifikationer, `3` Rapporter, `4` Räkenskapsår; `q` quits. Keybindings live in `src/keymap.rs`; the footer is generated from it and `test_every_hint_is_handled_by_its_reducer` pins each hint to its reducer.
+Tabs: `1` Konton, `2` Verifikationer, `3` Rapporter, `4` Räkenskapsår; `q` quits; `?` opens a help popup listing the keys of the active view (typed as text while editing a form field). Keybindings live in `src/keymap.rs`; the footer is generated from it and `test_every_hint_is_handled_by_its_reducer` pins each hint to its reducer.
+
+Voucher form: `j`/`k`/`Tab` move between fields (date, description, underlag, then account, D/C, amount and VAT code per line), `i`/`Enter`/`Space` edit a field, `Space` toggles D/C or cycles the VAT code, `+`/`-` add or remove a line (Normal mode only; Insert mode types them), `Ctrl-S` saves the draft, `Esc` leaves Insert mode and then the form. `,` is stored as the decimal point. Voucher list: `n` new, `Enter` edit draft, `P` post draft, `D` delete draft, `S` storno a posted voucher.
 
 | View | Keys |
 |---|---|

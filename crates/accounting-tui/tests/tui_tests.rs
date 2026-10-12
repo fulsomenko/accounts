@@ -72,7 +72,9 @@ async fn key_draft(app: &mut App, description: &str, credit_amount: &str) {
     press(app, KeyCode::Char('i')).await;
     type_text(app, description).await;
     press(app, KeyCode::Enter).await;
+    press(app, KeyCode::Char('j')).await;
     fill_line(app, "1930", false, "1000").await;
+    press(app, KeyCode::Char('j')).await;
     fill_line(app, "2081", true, credit_amount).await;
     ctrl_s(app).await;
 }
@@ -350,4 +352,170 @@ async fn test_accounts_view_presents_liability_positive() {
         .expect("2081 row rendered");
     assert!(row.contains("1000.00"), "row was {row}");
     assert!(!row.contains("-1000.00"), "row was {row}");
+}
+
+fn render_at(app: &App, width: u16, height: u16) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|f| app.render(f)).unwrap();
+    let buffer = terminal.backend().buffer();
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
+        .map(|(x, y)| buffer[(x, y)].symbol().to_string())
+        .collect()
+}
+
+async fn open_form_on_description(app: &mut App) {
+    press(app, KeyCode::Char('2')).await;
+    press(app, KeyCode::Char('n')).await;
+    press(app, KeyCode::Char('j')).await;
+    press(app, KeyCode::Char('i')).await;
+}
+
+#[tokio::test]
+async fn test_ctrl_s_saves_vat_code_and_underlag() {
+    let mut app = app().await;
+    open_form_on_description(&mut app).await;
+    type_text(&mut app, "Test").await;
+    press(&mut app, KeyCode::Enter).await;
+    press(&mut app, KeyCode::Char('i')).await;
+    type_text(&mut app, "kvitto-1.pdf").await;
+    press(&mut app, KeyCode::Enter).await;
+    fill_line(&mut app, "1930", false, "1000").await;
+    press(&mut app, KeyCode::Char('j')).await;
+    fill_line(&mut app, "2081", true, "1000").await;
+    press(&mut app, KeyCode::Char(' ')).await;
+    ctrl_s(&mut app).await;
+    let draft = &app.drafts()[0];
+    assert_eq!(
+        draft.lines[1].vat_code,
+        Some(accounting_domain::VatCode::Out25)
+    );
+    assert_eq!(draft.underlag, ["kvitto-1.pdf"]);
+}
+
+#[tokio::test]
+async fn test_minus_in_date_through_app_types_minus() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('2')).await;
+    press(&mut app, KeyCode::Char('n')).await;
+    press(&mut app, KeyCode::Char('i')).await;
+    press(&mut app, KeyCode::Char('-')).await;
+    ctrl_s(&mut app).await;
+    let message = app.status_message().expect("a status message");
+    assert!(
+        message.starts_with("Ogiltigt datum '") && message.ends_with("-', använd ÅÅÅÅ-MM-DD"),
+        "got {message}"
+    );
+    assert!(app.is_editing());
+}
+
+#[tokio::test]
+async fn test_ctrl_s_rejects_unknown_account_with_line_message() {
+    let mut app = app().await;
+    open_form_on_description(&mut app).await;
+    type_text(&mut app, "Test").await;
+    press(&mut app, KeyCode::Enter).await;
+    press(&mut app, KeyCode::Char('j')).await;
+    fill_line(&mut app, "1999", false, "10").await;
+    ctrl_s(&mut app).await;
+    let message = app.status_message().expect("a status message");
+    assert!(
+        message.starts_with("Rad 1: konto 1999 finns inte"),
+        "got {message}"
+    );
+    assert!(app.drafts().is_empty());
+}
+
+#[tokio::test]
+async fn test_question_mark_toggles_rendered_help_popup() {
+    let mut app = app().await;
+    assert!(!render_at(&app, 120, 50).contains("Hjälp"));
+    press(&mut app, KeyCode::Char('?')).await;
+    assert!(render_at(&app, 120, 50).contains("Hjälp"));
+    press(&mut app, KeyCode::Char('?')).await;
+    assert!(!render_at(&app, 120, 50).contains("Hjälp"));
+}
+
+#[tokio::test]
+async fn test_esc_closes_help_popup_and_other_keys_are_ignored_while_open() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('?')).await;
+    press(&mut app, KeyCode::Char('q')).await;
+    assert!(!app.should_quit());
+    assert!(render_at(&app, 120, 50).contains("Hjälp"));
+    press(&mut app, KeyCode::Esc).await;
+    assert!(!render_at(&app, 120, 50).contains("Hjälp"));
+    assert!(!app.should_quit());
+}
+
+#[tokio::test]
+async fn test_question_mark_in_insert_mode_types_into_description() {
+    let mut app = app().await;
+    open_form_on_description(&mut app).await;
+    type_text(&mut app, "Vad?").await;
+    assert!(!render_at(&app, 120, 50).contains("Hjälp"));
+    ctrl_s(&mut app).await;
+    assert_eq!(app.drafts()[0].description, "Vad?");
+}
+
+#[tokio::test]
+async fn test_question_mark_in_normal_form_mode_opens_help() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('2')).await;
+    press(&mut app, KeyCode::Char('n')).await;
+    press(&mut app, KeyCode::Char('?')).await;
+    assert!(render_at(&app, 120, 50).contains("Hjälp"));
+}
+
+#[tokio::test]
+async fn test_shift_d_deletes_selected_draft() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    assert_eq!(app.drafts().len(), 1);
+    press(&mut app, KeyCode::Char('D')).await;
+    assert!(app.drafts().is_empty());
+    assert_eq!(app.status_message(), Some("Draft deleted"));
+}
+
+#[tokio::test]
+async fn test_lowercase_d_does_not_delete_draft() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('d')).await;
+    assert_eq!(app.drafts().len(), 1);
+}
+
+#[tokio::test]
+async fn test_shift_d_on_posted_row_reports_only_drafts_can_be_deleted() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    press(&mut app, KeyCode::Char('D')).await;
+    assert_eq!(app.status_message(), Some("only drafts can be deleted"));
+    assert_eq!(app.posted().len(), 1);
+}
+
+#[tokio::test]
+async fn test_shift_s_stornoes_selected_posted_voucher() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    assert_eq!(app.balance_of(account(1930)), Amount::from_ore(100_000));
+    press(&mut app, KeyCode::Char('S')).await;
+    assert_eq!(app.posted().len(), 2);
+    let first = app.posted()[0].id();
+    assert_eq!(app.posted()[1].storno_of(), Some(first));
+    assert_eq!(app.balance_of(account(1930)), Amount::ZERO);
+}
+
+#[tokio::test]
+async fn test_shift_s_on_draft_row_reports_only_posted_can_be_stornoed() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('S')).await;
+    assert_eq!(
+        app.status_message(),
+        Some("only posted vouchers can be stornoed")
+    );
+    assert!(app.posted().is_empty());
 }

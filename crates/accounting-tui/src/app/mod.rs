@@ -1,5 +1,4 @@
 mod actions;
-mod form_keys;
 mod handlers;
 mod load;
 mod refresh;
@@ -25,6 +24,7 @@ pub struct App {
     pub(crate) lists: Lists,
     pub(crate) status: StatusLine,
     viewport_height: usize,
+    pub(crate) help_open: bool,
     should_quit: bool,
 }
 
@@ -39,6 +39,7 @@ impl App {
             lists: Lists::default(),
             status: StatusLine::default(),
             viewport_height: 20,
+            help_open: false,
             should_quit: false,
         };
         app.load_everything().await;
