@@ -20,6 +20,7 @@ memory = ["accounting-service/memory", "accounting-tui?/memory"]
 tui = ["dep:accounting-tui"]
 
 [dependencies]
+accounting-api.workspace = true
 accounting-core.workspace = true
 accounting-domain.workspace = true
 accounting-service.workspace = true
@@ -27,7 +28,7 @@ accounting-tui = { workspace = true, optional = true }
 clap.workspace = true
 clap_complete.workspace = true
 tokio.workspace = true
-anyhow.workspace = true
+thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

@@ -3,9 +3,11 @@ use crate::cmd::bokslut::BokslutCommands;
 use crate::cmd::fiscal_year::FiscalYearCommands;
 use crate::cmd::report::ReportCommands;
 use crate::cmd::voucher::VoucherCommands;
+use crate::parse::{parse_adjustment, parse_date};
 use crate::year_arg::YearArg;
 use accounting_domain::settings::VatPeriod;
 use accounting_domain::Amount;
+use chrono::NaiveDate;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -25,6 +27,10 @@ pub struct Cli {
     /// Name recorded as posted_by and audit actor
     #[arg(long, global = true, env = "ACCOUNTING_ACTOR", default_value = "cli")]
     pub by: String,
+
+    /// Print the result as a one-line JSON envelope instead of a table
+    #[arg(long, global = true)]
+    pub json: bool,
 
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -107,11 +113,11 @@ pub struct InitArgs {
     #[arg(long)]
     pub org_number: String,
     /// First fiscal year start (YYYY-MM-DD)
-    #[arg(long)]
-    pub year_start: String,
+    #[arg(long, value_parser = parse_date)]
+    pub year_start: NaiveDate,
     /// First fiscal year end (YYYY-MM-DD, a month end)
-    #[arg(long)]
-    pub year_end: String,
+    #[arg(long, value_parser = parse_date)]
+    pub year_end: NaiveDate,
     /// VAT period; `none` = momsbefriad
     #[arg(long, value_enum, default_value_t = VatPeriodArg::Quarterly)]
     pub vat_period: VatPeriodArg,
@@ -147,11 +153,11 @@ pub enum VatCommands {
     /// Generate a VAT period report
     Report {
         /// Period start date (YYYY-MM-DD)
-        #[arg(long)]
-        start: String,
+        #[arg(long, value_parser = parse_date)]
+        start: NaiveDate,
         /// Period end date (YYYY-MM-DD)
-        #[arg(long)]
-        end: String,
+        #[arg(long, value_parser = parse_date)]
+        end: NaiveDate,
     },
 }
 
@@ -162,9 +168,6 @@ pub enum MomsCommands {
         /// YYYY-MM (monthly), YYYY-Qn (quarterly) or YYYY (yearly: the fiscal year ending in YYYY)
         #[arg(long)]
         period: String,
-        /// Print JSON instead of text
-        #[arg(long)]
-        json: bool,
     },
     /// Create (do not post) the settlement draft moving 26xx to 2650/1650
     Settle {
@@ -225,8 +228,8 @@ pub enum Ink2Commands {
         #[arg(long, value_enum, default_value = "nej")]
         revision: JaNej,
         /// INK2S input field in whole kronor, e.g. --adjust 7653=1200
-        #[arg(long = "adjust")]
-        adjust: Vec<String>,
+        #[arg(long = "adjust", value_parser = parse_adjustment)]
+        adjust: Vec<(u16, i64)>,
     },
 }
 

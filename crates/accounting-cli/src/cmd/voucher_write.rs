@@ -1,19 +1,23 @@
-use crate::parse::{parse_date, parse_line, parse_voucher_id};
-use accounting_domain::SeriesCode;
-use accounting_service::{AccountingOperations, NewDraft};
-use anyhow::{Context, Result};
-
+use crate::error::{CliError, CliResult};
 use crate::output;
+use crate::output_dto::DeletedResponse;
+use crate::parse::{parse_date, parse_line};
+use crate::render::{emit_stdout, OutputFormat, Rendered};
+use accounting_api::{DraftVoucherDto, PostedVoucherDto};
+use accounting_domain::voucher::VoucherLine;
+use accounting_domain::{SeriesCode, VoucherId};
+use accounting_service::{AccountingOperations, NewDraft};
+use chrono::NaiveDate;
 
 #[derive(clap::Args, Debug)]
 pub struct VoucherInput {
-    #[arg(long)]
-    pub date: String,
+    #[arg(long, value_parser = parse_date)]
+    pub date: NaiveDate,
     #[arg(long)]
     pub description: String,
     /// ACCOUNT:SIDE:AMOUNT[:VATCODE], e.g. 1930:d:1000 or 3001:c:10000:out25
-    #[arg(long = "line", required = true)]
-    pub lines: Vec<String>,
+    #[arg(long = "line", required = true, value_parser = parse_line)]
+    pub lines: Vec<VoucherLine>,
     /// Series; default: the company's default series
     #[arg(long)]
     pub series: Option<String>,
@@ -23,21 +27,19 @@ pub struct VoucherInput {
 }
 
 impl VoucherInput {
-    pub fn to_new_draft(&self) -> Result<NewDraft> {
+    pub fn to_new_draft(&self) -> CliResult<NewDraft> {
         let series = match &self.series {
-            Some(s) => Some(SeriesCode::new(s).context("Invalid --series")?),
+            Some(s) => Some(
+                SeriesCode::new(s)
+                    .map_err(|e| CliError::invalid_input(format!("Invalid --series: {e}")))?,
+            ),
             None => None,
         };
-        let lines = self
-            .lines
-            .iter()
-            .map(|raw| parse_line(raw))
-            .collect::<Result<Vec<_>>>()?;
         Ok(NewDraft {
             series,
-            date: parse_date(&self.date)?,
+            date: self.date,
             description: self.description.clone(),
-            lines,
+            lines: self.lines.clone(),
             underlag: self.underlag.clone(),
         })
     }
@@ -47,16 +49,19 @@ pub async fn create_and_maybe_post(
     ops: &impl AccountingOperations,
     input: VoucherInput,
     draft_only: bool,
-) -> Result<()> {
+    fmt: OutputFormat,
+) -> CliResult<()> {
     let (draft, _) = ops.create_draft(input.to_new_draft()?).await?;
     if draft_only {
-        output::print_draft_summary(&draft);
-        return Ok(());
+        return emit_draft(fmt, draft);
     }
     match ops.post_draft(draft.id).await {
         Ok((posted, _)) => {
-            output::print_posted_summary(&posted);
-            Ok(())
+            let dto = PostedVoucherDto::from(&posted);
+            emit_stdout(
+                fmt,
+                &Rendered::new(posted, dto, |out, v| output::print_posted_summary(out, v)),
+            )
         }
         Err(post_error) => {
             ops.delete_draft(draft.id).await?;
@@ -65,20 +70,34 @@ pub async fn create_and_maybe_post(
     }
 }
 
-pub async fn draft_update(
-    ops: &impl AccountingOperations,
-    id: &str,
-    input: VoucherInput,
-) -> Result<()> {
-    let (draft, _) = ops
-        .update_draft(parse_voucher_id(id)?, input.to_new_draft()?)
-        .await?;
-    output::print_draft_summary(&draft);
-    Ok(())
+pub fn emit_draft(
+    fmt: OutputFormat,
+    draft: accounting_domain::voucher::DraftVoucher,
+) -> CliResult<()> {
+    let dto = DraftVoucherDto::from(&draft);
+    let out = Rendered::new(draft, dto, |out, d| output::print_draft_summary(out, d));
+    emit_stdout(fmt, &out)
 }
 
-pub async fn draft_delete(ops: &impl AccountingOperations, id: &str) -> Result<()> {
-    ops.delete_draft(parse_voucher_id(id)?).await?;
-    println!("Deleted draft {id}");
-    Ok(())
+pub async fn draft_update(
+    ops: &impl AccountingOperations,
+    id: VoucherId,
+    input: VoucherInput,
+    fmt: OutputFormat,
+) -> CliResult<()> {
+    let (draft, _) = ops.update_draft(id, input.to_new_draft()?).await?;
+    emit_draft(fmt, draft)
+}
+
+pub async fn draft_delete(
+    ops: &impl AccountingOperations,
+    id: VoucherId,
+    fmt: OutputFormat,
+) -> CliResult<()> {
+    ops.delete_draft(id).await?;
+    let text = format!("Deleted draft {id}");
+    let response = DeletedResponse {
+        deleted: id.to_string(),
+    };
+    emit_stdout(fmt, &Rendered::line(response, text))
 }

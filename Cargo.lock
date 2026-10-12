@@ -64,11 +64,11 @@ dependencies = [
 name = "accounting-cli"
 version = "0.1.0"
 dependencies = [
+ "accounting-api",
  "accounting-core",
  "accounting-domain",
  "accounting-service",
  "accounting-tui",
- "anyhow",
  "assert_cmd",
  "chrono",
  "clap",
@@ -78,6 +78,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.18",
  "tokio",
  "tracing",
  "tracing-subscriber",

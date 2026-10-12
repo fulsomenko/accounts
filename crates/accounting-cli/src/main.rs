@@ -4,9 +4,6 @@ compile_error!("accounting binary requires a backend feature: `sqlite` or `memor
 use accounting_cli::CliApp;
 
 #[tokio::main]
-async fn main() {
-    if let Err(e) = CliApp::run().await {
-        eprintln!("Error: {e}");
-        std::process::exit(1);
-    }
+async fn main() -> std::process::ExitCode {
+    CliApp::run().await
 }

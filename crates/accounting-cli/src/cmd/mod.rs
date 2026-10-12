@@ -7,5 +7,6 @@ pub mod k2;
 pub mod moms;
 pub mod report;
 pub mod sie;
+pub mod vat;
 pub mod voucher;
 pub mod voucher_write;

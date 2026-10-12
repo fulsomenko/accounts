@@ -1,20 +1,20 @@
 use accounting_domain::period::FiscalYear;
 use accounting_service::AccountingOperations;
-use anyhow::Result;
 use chrono::{Datelike, NaiveDate};
 
+use crate::error::{CliError, CliResult};
 use crate::parse::parse_date;
 
 /// The fiscal year whose end date falls in `calendar_year`.
 pub async fn resolve_fiscal_year(
     ops: &impl AccountingOperations,
     calendar_year: i32,
-) -> Result<FiscalYear> {
+) -> CliResult<FiscalYear> {
     ops.list_fiscal_years()
         .await?
         .into_iter()
         .find(|y| y.end().year() == calendar_year)
-        .ok_or_else(|| anyhow::anyhow!("no fiscal year ends in {calendar_year}"))
+        .ok_or(CliError::NoFiscalYear { calendar_year })
 }
 
 /// `None`: the year containing `today`. `YYYY`: the year ending in it.
@@ -23,13 +23,18 @@ pub async fn resolve_year_spec(
     ops: &impl AccountingOperations,
     today: NaiveDate,
     spec: Option<&str>,
-) -> Result<FiscalYear> {
+) -> CliResult<FiscalYear> {
     match spec {
         None => Ok(ops.fiscal_year_containing(today).await?),
-        Some(s) if s.contains('-') => Ok(ops.fiscal_year_containing(parse_date(s)?).await?),
+        Some(s) if s.contains('-') => {
+            let date = parse_date(s).map_err(CliError::invalid_input)?;
+            Ok(ops.fiscal_year_containing(date).await?)
+        }
         Some(s) => {
             let year: i32 = s.parse().map_err(|_| {
-                anyhow::anyhow!("Invalid --year '{s}': expected YYYY or YYYY-MM-DD")
+                CliError::invalid_input(format!(
+                    "Invalid --year '{s}': expected YYYY or YYYY-MM-DD"
+                ))
             })?;
             resolve_fiscal_year(ops, year).await
         }

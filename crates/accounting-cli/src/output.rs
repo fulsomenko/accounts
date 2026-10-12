@@ -3,6 +3,7 @@ use accounting_domain::reports::{presented, Balances};
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher, VoucherLine};
 use accounting_domain::Amount;
 use accounting_service::AnyVoucher;
+use std::io::{self, Write};
 
 pub(crate) fn truncate(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
@@ -22,33 +23,44 @@ pub(crate) fn balance_of(account: &Account, balances: Option<&Balances>) -> Amou
     })
 }
 
-pub(crate) fn print_accounts(accounts: &[Account], balances: Option<&Balances>) {
-    println!("{:<8} {:<45} {:>15}", "Number", "Name", "Balance");
-    println!("{}", "-".repeat(70));
+pub(crate) fn print_accounts(
+    out: &mut dyn Write,
+    accounts: &[Account],
+    balances: Option<&Balances>,
+) -> io::Result<()> {
+    writeln!(out, "{:<8} {:<45} {:>15}", "Number", "Name", "Balance")?;
+    writeln!(out, "{}", "-".repeat(70))?;
     for account in accounts {
-        println!(
+        writeln!(
+            out,
             "{:<8} {:<45} {:>15}",
             account.number.to_string(),
             truncate(&account.name, 45),
             balance_of(account, balances)
-        );
+        )?;
     }
+    Ok(())
 }
 
-pub(crate) fn print_account(account: &Account, balances: Option<&Balances>) {
-    println!("{}: {}", account.number, account.name);
-    println!("Active: {}", account.active);
+pub(crate) fn print_account(
+    out: &mut dyn Write,
+    account: &Account,
+    balances: Option<&Balances>,
+) -> io::Result<()> {
+    writeln!(out, "{}: {}", account.number, account.name)?;
+    writeln!(out, "Active: {}", account.active)?;
     if let Some(sru) = account.sru_code {
-        println!("SRU: {sru}");
+        writeln!(out, "SRU: {sru}")?;
     }
     if let Some(vat_box) = account.vat_box {
-        println!("VAT box: {vat_box}");
+        writeln!(out, "VAT box: {vat_box}")?;
     }
     let amount = balance_of(account, balances);
     match balances {
-        Some(b) => println!("Balance as of {}: {amount} SEK", b.as_of()),
-        None => println!("Balance: {amount} SEK"),
+        Some(b) => writeln!(out, "Balance as of {}: {amount} SEK", b.as_of())?,
+        None => writeln!(out, "Balance: {amount} SEK")?,
     }
+    Ok(())
 }
 
 fn status_of(voucher: &PostedVoucher) -> &'static str {
@@ -61,37 +73,60 @@ fn status_of(voucher: &PostedVoucher) -> &'static str {
     }
 }
 
-pub(crate) fn print_voucher_list(drafts: &[DraftVoucher], posted: &[PostedVoucher]) {
-    println!(
+pub(crate) fn print_voucher_list(
+    out: &mut dyn Write,
+    drafts: &[DraftVoucher],
+    posted: &[PostedVoucher],
+) -> io::Result<()> {
+    writeln!(
+        out,
         "{:<8} {:<36} {:<11} {:<30} {:<9} {:>12}",
         "Voucher", "Id", "Date", "Description", "Status", "Amount"
-    );
-    println!("{}", "-".repeat(110));
+    )?;
+    writeln!(out, "{}", "-".repeat(110))?;
     for d in drafts {
-        let total: Amount = d.lines.iter().map(|l| l.debit).sum();
-        print_list_row(
-            "-",
-            &d.id.to_string(),
-            &d.date.to_string(),
-            &d.description,
-            "draft",
-            total,
-        );
+        print_draft_row(out, d)?;
     }
     for v in posted {
-        print_list_row(
-            &v.number().to_string(),
-            &v.id().to_string(),
-            &v.date().to_string(),
-            v.description(),
-            status_of(v),
-            v.total(),
-        );
+        print_posted_row(out, v)?;
     }
+    Ok(())
 }
 
-fn print_list_row(number: &str, id: &str, date: &str, text: &str, status: &str, total: Amount) {
-    println!(
+fn print_draft_row(out: &mut dyn Write, d: &DraftVoucher) -> io::Result<()> {
+    let total: Amount = d.lines.iter().map(|l| l.debit).sum();
+    let (id, date) = (d.id.to_string(), d.date.to_string());
+    print_list_row(out, "-", &id, &date, &d.description, "draft", total)
+}
+
+fn print_posted_row(out: &mut dyn Write, v: &PostedVoucher) -> io::Result<()> {
+    let (number, id, date) = (
+        v.number().to_string(),
+        v.id().to_string(),
+        v.date().to_string(),
+    );
+    print_list_row(
+        out,
+        &number,
+        &id,
+        &date,
+        v.description(),
+        status_of(v),
+        v.total(),
+    )
+}
+
+fn print_list_row(
+    out: &mut dyn Write,
+    number: &str,
+    id: &str,
+    date: &str,
+    text: &str,
+    status: &str,
+    total: Amount,
+) -> io::Result<()> {
+    writeln!(
+        out,
         "{:<8} {:<36} {:<11} {:<30} {:<9} {:>12}",
         number,
         id,
@@ -99,69 +134,83 @@ fn print_list_row(number: &str, id: &str, date: &str, text: &str, status: &str, 
         truncate(text, 30),
         status,
         total
-    );
+    )?;
+    Ok(())
 }
 
-pub(crate) fn print_lines(lines: &[VoucherLine]) {
-    println!(
+pub(crate) fn print_lines(out: &mut dyn Write, lines: &[VoucherLine]) -> io::Result<()> {
+    writeln!(
+        out,
         "{:<8} {:>12} {:>12} {:<8}",
         "Account", "Debit", "Credit", "VAT"
-    );
+    )?;
     for line in lines {
         let vat = line.vat_code.map(|c| c.to_string()).unwrap_or_default();
-        println!(
+        writeln!(
+            out,
             "{:<8} {:>12} {:>12} {:<8}",
             line.account.to_string(),
             line.debit,
             line.credit,
             vat
-        );
+        )?;
     }
+    Ok(())
 }
 
-pub(crate) fn print_posted_summary(v: &PostedVoucher) {
-    println!(
+pub(crate) fn print_posted_summary(out: &mut dyn Write, v: &PostedVoucher) -> io::Result<()> {
+    writeln!(
+        out,
         "Posted: {} | {} | {} | {}",
         v.number(),
         v.date(),
         v.description(),
         v.id()
-    );
-    print_lines(v.lines());
+    )?;
+    print_lines(out, v.lines())?;
+    Ok(())
 }
 
-pub(crate) fn print_draft_summary(d: &DraftVoucher) {
-    println!("Draft: {} | {} | {}", d.id, d.date, d.description);
+pub(crate) fn print_draft_summary(out: &mut dyn Write, d: &DraftVoucher) -> io::Result<()> {
+    writeln!(out, "Draft: {} | {} | {}", d.id, d.date, d.description)?;
+    Ok(())
 }
 
-pub(crate) fn print_voucher(voucher: &AnyVoucher) {
+pub(crate) fn print_voucher(out: &mut dyn Write, voucher: &AnyVoucher) -> io::Result<()> {
     match voucher {
         AnyVoucher::Draft(d) => {
-            println!("Draft {} | Series: {} | Date: {}", d.id, d.series, d.date);
-            println!("Description: {}", d.description);
-            print_underlag(&d.underlag);
-            print_lines(&d.lines);
+            writeln!(
+                out,
+                "Draft {} | Series: {} | Date: {}",
+                d.id, d.series, d.date
+            )?;
+            writeln!(out, "Description: {}", d.description)?;
+            print_underlag(out, &d.underlag)?;
+            print_lines(out, &d.lines)?;
         }
         AnyVoucher::Posted(v) => {
-            println!(
+            writeln!(
+                out,
                 "Voucher: {} ({}) | Date: {} | Status: {}",
                 v.number(),
                 v.id(),
                 v.date(),
                 status_of(v)
-            );
-            println!("Description: {}", v.description());
-            println!("Posted by: {} at {}", v.posted_by(), v.registered_at());
-            print_underlag(v.underlag());
-            print_lines(v.lines());
+            )?;
+            writeln!(out, "Description: {}", v.description())?;
+            writeln!(out, "Posted by: {} at {}", v.posted_by(), v.registered_at())?;
+            print_underlag(out, v.underlag())?;
+            print_lines(out, v.lines())?;
         }
     }
+    Ok(())
 }
 
-fn print_underlag(underlag: &[String]) {
+fn print_underlag(out: &mut dyn Write, underlag: &[String]) -> io::Result<()> {
     if !underlag.is_empty() {
-        println!("Underlag: {}", underlag.join(", "));
+        writeln!(out, "Underlag: {}", underlag.join(", "))?;
     }
+    Ok(())
 }
 
 #[cfg(test)]

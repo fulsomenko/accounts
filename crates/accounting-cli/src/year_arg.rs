@@ -1,3 +1,4 @@
+use crate::error::CliResult;
 use crate::resolve::resolve_fiscal_year;
 use accounting_domain::period::FiscalYear;
 use accounting_service::AccountingOperations;
@@ -19,7 +20,7 @@ impl std::str::FromStr for YearArg {
 
 impl YearArg {
     /// The fiscal year whose end date falls in `self.0`.
-    pub async fn resolve(self, ops: &impl AccountingOperations) -> anyhow::Result<FiscalYear> {
+    pub async fn resolve(self, ops: &impl AccountingOperations) -> CliResult<FiscalYear> {
         resolve_fiscal_year(ops, self.0).await
     }
 }

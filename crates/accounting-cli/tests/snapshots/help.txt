@@ -1,0 +1,24 @@
+Command-line interface for the accounting system
+
+Usage: accounting [OPTIONS] [COMMAND]
+
+Commands:
+  init         Create the company: settings, BAS 2026 chart and first fiscal year
+  account      Manage the chart of accounts
+  voucher      Drafts and posted vouchers (verifikationer)
+  fiscal-year  Manage fiscal years (räkenskapsår)
+  bokslut      Year-end closing (bokslut)
+  report       Reports over posted vouchers
+  vat          VAT (moms) box report
+  moms         Momsdeklaration and momsredovisning per VAT period
+  sie          SIE export and import
+  ink2         Inkomstdeklaration 2 export
+  k2           K2 årsredovisning
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -d, --data <DATA>  Data locator: a .sqlite/.db path or memory: [env: ACCOUNTING_DATA=] [default: accounting.sqlite]
+      --by <BY>      Name recorded as posted_by and audit actor [env: ACCOUNTING_ACTOR=] [default: cli]
+      --json         Print the result as a one-line JSON envelope instead of a table
+  -h, --help         Print help
+  -V, --version      Print version

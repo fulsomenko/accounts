@@ -1,8 +1,12 @@
-use crate::output;
+use crate::error::{CliError, CliResult};
+use crate::output::{self, balance_of};
+use crate::output_dto::AccountRow;
+use crate::render::{emit_stdout, OutputFormat, Rendered};
+use accounting_api::AccountDto;
+use accounting_domain::chart::Account;
 use accounting_domain::reports::Balances;
 use accounting_domain::{AccountNumber, MomsRuta, SruCode};
 use accounting_service::{AccountFilter, AccountingContext, AccountingOperations, NewAccount};
-use anyhow::{Context, Result};
 use clap::Subcommand;
 
 #[derive(Subcommand, Debug)]
@@ -33,17 +37,28 @@ pub enum AccountCommands {
     Deactivate { number: AccountNumber },
 }
 
-async fn balances_now(ctx: &AccountingContext) -> Result<Option<Balances>> {
+async fn balances_now(ctx: &AccountingContext) -> CliResult<Option<Balances>> {
     match ctx.balance_date().await? {
         Some(date) => Ok(Some(ctx.account_balances(date).await?)),
         None => Ok(None),
     }
 }
 
-pub async fn handle(cmd: AccountCommands, ctx: &AccountingContext) -> Result<()> {
+fn row(account: &Account, balances: Option<&Balances>) -> AccountRow {
+    AccountRow {
+        account: AccountDto::from(account),
+        balance: balance_of(account, balances).to_string(),
+    }
+}
+
+pub async fn handle(
+    cmd: AccountCommands,
+    ctx: &AccountingContext,
+    fmt: OutputFormat,
+) -> CliResult<()> {
     match cmd {
-        AccountCommands::List { all } => list(ctx, all).await,
-        AccountCommands::Show { number } => show(ctx, number).await,
+        AccountCommands::List { all } => list(ctx, all, fmt).await,
+        AccountCommands::Show { number } => show(ctx, number, fmt).await,
         AccountCommands::Create {
             number,
             name,
@@ -57,33 +72,45 @@ pub async fn handle(cmd: AccountCommands, ctx: &AccountingContext) -> Result<()>
                 sru_code: sru,
                 vat_box: None,
             };
-            create(ctx, input, vat_box, account_type).await
+            create(ctx, input, vat_box, account_type, fmt).await
         }
-        AccountCommands::Deactivate { number } => deactivate(ctx, number).await,
+        AccountCommands::Deactivate { number } => deactivate(ctx, number, fmt).await,
     }
 }
 
-async fn list(ctx: &AccountingContext, all: bool) -> Result<()> {
+async fn list(ctx: &AccountingContext, all: bool, fmt: OutputFormat) -> CliResult<()> {
     let filter = if all {
         AccountFilter::All
     } else {
         AccountFilter::Active
     };
     let accounts = ctx.list_accounts(filter).await?;
-    output::print_accounts(&accounts, balances_now(ctx).await?.as_ref());
-    Ok(())
+    let balances = balances_now(ctx).await?;
+    let rows: Vec<AccountRow> = accounts.iter().map(|a| row(a, balances.as_ref())).collect();
+    let out = Rendered::new((accounts, balances), rows, |out, (accounts, balances)| {
+        output::print_accounts(out, accounts, balances.as_ref())
+    });
+    emit_stdout(fmt, &out)
 }
 
-async fn show(ctx: &AccountingContext, number: AccountNumber) -> Result<()> {
+async fn show(ctx: &AccountingContext, number: AccountNumber, fmt: OutputFormat) -> CliResult<()> {
     let account = ctx.get_account(number).await?;
-    output::print_account(&account, balances_now(ctx).await?.as_ref());
-    Ok(())
+    let balances = balances_now(ctx).await?;
+    let dto = row(&account, balances.as_ref());
+    let out = Rendered::new((account, balances), dto, |out, (account, balances)| {
+        output::print_account(out, account, balances.as_ref())
+    });
+    emit_stdout(fmt, &out)
 }
 
-async fn deactivate(ctx: &AccountingContext, number: AccountNumber) -> Result<()> {
+async fn deactivate(
+    ctx: &AccountingContext,
+    number: AccountNumber,
+    fmt: OutputFormat,
+) -> CliResult<()> {
     let (account, _) = ctx.deactivate_account(number).await?;
-    println!("Deactivated: {} - {}", account.number, account.name);
-    Ok(())
+    let text = format!("Deactivated: {} - {}", account.number, account.name);
+    emit_stdout(fmt, &Rendered::line(AccountDto::from(&account), text))
 }
 
 async fn create(
@@ -91,16 +118,20 @@ async fn create(
     mut input: NewAccount,
     vat_box: Option<u8>,
     account_type: Option<String>,
-) -> Result<()> {
+    fmt: OutputFormat,
+) -> CliResult<()> {
     if account_type.is_some() {
         eprintln!(
             "warning: --account-type is ignored; the class is derived from the account number"
         );
     }
     if let Some(code) = vat_box {
-        input.vat_box = Some(MomsRuta::try_from(code).context("Invalid --vat-box")?);
+        input.vat_box = Some(
+            MomsRuta::try_from(code)
+                .map_err(|e| CliError::invalid_input(format!("Invalid --vat-box: {e}")))?,
+        );
     }
     let (account, _) = ctx.create_account(input).await?;
-    println!("Created: {} - {}", account.number, account.name);
-    Ok(())
+    let text = format!("Created: {} - {}", account.number, account.name);
+    emit_stdout(fmt, &Rendered::line(AccountDto::from(&account), text))
 }

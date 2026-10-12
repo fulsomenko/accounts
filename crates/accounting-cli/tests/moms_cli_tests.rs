@@ -42,7 +42,9 @@ fn report_json(loc: &str, period: &str) -> Value {
         .args(["moms", "report", "--period", period, "--json"])
         .assert()
         .success();
-    serde_json::from_str(&stdout_of(out)).unwrap()
+    let envelope: Value = serde_json::from_str(&stdout_of(out)).unwrap();
+    assert_eq!(envelope["success"], true);
+    envelope["data"].clone()
 }
 
 fn box_of<'a>(report: &'a Value, code: &str) -> &'a Value {

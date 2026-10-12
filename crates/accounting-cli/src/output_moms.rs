@@ -1,11 +1,19 @@
+use crate::render::Render;
 use accounting_domain::voucher::DraftVoucher;
 use accounting_domain::Amount;
 use accounting_service::MomsReport;
+use std::io::{self, Write};
 
 /// D7's kronor figures are integral, so the decimals are dropped.
 fn fmt_kronor(a: Amount) -> String {
     let text = a.to_string();
     text.strip_suffix(".00").unwrap_or(&text).to_string()
+}
+
+impl Render for MomsReport {
+    fn render_table(&self, out: &mut dyn Write) -> io::Result<()> {
+        writeln!(out, "{}", render_moms_report(self))
+    }
 }
 
 pub(crate) fn render_moms_report(r: &MomsReport) -> String {

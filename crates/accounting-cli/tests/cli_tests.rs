@@ -208,3 +208,19 @@ fn test_cli_legacy_command_names_still_dispatch() {
         cli(&loc).args(&args).assert().success();
     }
 }
+
+#[test]
+fn test_help_matches_snapshot() {
+    let out = stdout_of(
+        Command::cargo_bin("accounting")
+            .unwrap()
+            .arg("--help")
+            .assert()
+            .success(),
+    );
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/snapshots/help.txt");
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        std::fs::write(path, &out).unwrap();
+    }
+    assert_eq!(out, std::fs::read_to_string(path).unwrap());
+}

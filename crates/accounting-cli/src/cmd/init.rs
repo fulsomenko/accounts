@@ -1,22 +1,30 @@
 use crate::commands::InitArgs;
-use crate::parse::parse_date;
+use crate::error::{CliError, CliResult};
+use crate::render::{emit_stdout, OutputFormat, Rendered};
+use accounting_api::SettingsDto;
 use accounting_domain::{OrgNumber, SeriesCode};
 use accounting_service::{AccountingOperations, InitCompany};
-use anyhow::{Context, Result};
 
-pub async fn handle(args: InitArgs, ops: &impl AccountingOperations) -> Result<()> {
+pub async fn handle(
+    args: InitArgs,
+    ops: &impl AccountingOperations,
+    fmt: OutputFormat,
+) -> CliResult<()> {
     let input = InitCompany {
         name: args.company.clone(),
-        org_number: OrgNumber::parse(&args.org_number).context("Invalid --org-number")?,
+        org_number: OrgNumber::parse(&args.org_number)
+            .map_err(|e| CliError::invalid_input(format!("Invalid --org-number: {e}")))?,
         vat_period: args.vat_period.to_setting(),
-        default_series: SeriesCode::new(&args.series).context("Invalid --series")?,
-        first_year_start: parse_date(&args.year_start)?,
-        first_year_end: parse_date(&args.year_end)?,
+        default_series: SeriesCode::new(&args.series)
+            .map_err(|e| CliError::invalid_input(format!("Invalid --series: {e}")))?,
+        first_year_start: args.year_start,
+        first_year_end: args.year_end,
     };
     ops.initialize(input).await?;
-    println!(
+    let settings = ops.get_settings().await?;
+    let text = format!(
         "Initialized {} with fiscal year {} - {}",
         args.company, args.year_start, args.year_end
     );
-    Ok(())
+    emit_stdout(fmt, &Rendered::line(SettingsDto::from(&settings), text))
 }

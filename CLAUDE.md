@@ -146,7 +146,20 @@ Entry point: `src/main.rs` → `CliApp::run()`.
 
 Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`, `ink2 export --year YYYY -o DIR --postnr NNNNN --postort ORT [--adress A] [--uppdragstagare ja|nej] [--revision ja|nej] [--adjust FIELD=AMOUNT]`, `k2 render --year YYYY --verksamhet FILE --handelser FILE --styrelse NAME [--styrelse NAME] [-o FILE] [--anstallda N] [--anstallda-foregaende N] [--utdelning AMOUNT]`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
-Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
+Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`), `--json` (print the result as a one-line envelope on stdout).
+
+```json
+{"success":true,"api_version":"v1","data":{"account":{"number":1930,"name":"Företagskonto","class":"asset","sru_code":null,"vat_box":null,"active":true},"balance":"0.00"}}
+```
+
+On failure the envelope is `{"success":false,"api_version":"v1","error":{"code":"NOT_FOUND","message":"..."}}` on stderr; without `--json` stderr is `Error: <message>`. Amounts are strings, never floats.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | success (also `--help`, `--version`) |
+| 1 | the books refused it: validation, not found, period locked (ApiError 4xx) |
+| 2 | usage error: unknown subcommand, malformed date, line or voucher id (clap); the store is never opened |
+| 3 | storage or IO failure: unopenable database, unreadable or unwritable file (ApiError 5xx) |
 
 `sie import FILE` stores numbered vouchers under their original series and number through `VoucherStore::import_posted` (atomic, gap-free per series and year), keeping regdatum and sign. SIE cannot carry three fields, so an imported voucher has no `storno_of`/`stornoed_by` link, no `underlag`, and no per-line `vat_code`.
 

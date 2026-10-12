@@ -1,47 +1,59 @@
 use crate::output::truncate;
 use accounting_domain::moms::Momsdeklaration;
 use accounting_domain::reports::{
-    BalansRakning, ResultatRakning, RrSection, Saldobalans, StatementLine,
+    BalansRakning, ResultatRakning, RrSection, Saldobalans, SaldobalansRow, StatementLine,
 };
+use std::io::{self, Write};
 
-pub(crate) fn print_saldobalans(report: &Saldobalans) {
-    println!(
+pub(crate) fn print_saldobalans(out: &mut dyn Write, report: &Saldobalans) -> io::Result<()> {
+    writeln!(
+        out,
         "SALDOBALANS  {}  -  {}",
         report.range.start, report.range.end
-    );
-    println!("{}", "=".repeat(95));
-    println!(
+    )?;
+    writeln!(out, "{}", "=".repeat(95))?;
+    writeln!(
+        out,
         "{:<8} {:<30} {:>12} {:>12} {:>12} {:>12}",
         "Account", "Name", "Opening", "Debit", "Credit", "Closing"
-    );
-    println!("{}", "-".repeat(95));
+    )?;
+    writeln!(out, "{}", "-".repeat(95))?;
     for row in &report.rows {
-        println!(
-            "{:<8} {:<30} {:>12} {:>12} {:>12} {:>12}",
-            row.account.to_string(),
-            truncate(&row.name, 30),
-            row.opening,
-            row.debit,
-            row.credit,
-            row.closing
-        );
+        print_saldobalans_row(out, row)?;
     }
-    println!("{}", "-".repeat(95));
-    println!(
+    writeln!(out, "{}", "-".repeat(95))?;
+    writeln!(
+        out,
         "{:<39} {:>12} {:>12} {:>12}",
         "TOTALS", "", report.total_debit, report.total_credit
-    );
+    )?;
+    Ok(())
 }
 
-fn print_statement_lines(lines: &[StatementLine]) {
+fn print_saldobalans_row(out: &mut dyn Write, row: &SaldobalansRow) -> io::Result<()> {
+    writeln!(
+        out,
+        "{:<8} {:<30} {:>12} {:>12} {:>12} {:>12}",
+        row.account.to_string(),
+        truncate(&row.name, 30),
+        row.opening,
+        row.debit,
+        row.credit,
+        row.closing
+    )
+}
+
+fn print_statement_lines(out: &mut dyn Write, lines: &[StatementLine]) -> io::Result<()> {
     for line in lines {
-        println!(
+        writeln!(
+            out,
             "  {:<8} {:<35} {:>12}",
             line.account.to_string(),
             truncate(&line.name, 35),
             line.amount
-        );
+        )?;
     }
+    Ok(())
 }
 
 fn section_title(section: RrSection) -> &'static str {
@@ -54,60 +66,71 @@ fn section_title(section: RrSection) -> &'static str {
     }
 }
 
-pub(crate) fn print_resultatrakning(report: &ResultatRakning) {
-    println!(
+pub(crate) fn print_resultatrakning(
+    out: &mut dyn Write,
+    report: &ResultatRakning,
+) -> io::Result<()> {
+    writeln!(
+        out,
         "RESULTATRÄKNING  {}  -  {}",
         report.range.start, report.range.end
-    );
-    println!("{}", "=".repeat(60));
+    )?;
+    writeln!(out, "{}", "=".repeat(60))?;
     for block in &report.blocks {
-        println!("\n{}", section_title(block.section));
-        print_statement_lines(&block.lines);
-        println!("  Summa: {}", block.total);
+        writeln!(out, "\n{}", section_title(block.section))?;
+        print_statement_lines(out, &block.lines)?;
+        writeln!(out, "  Summa: {}", block.total)?;
     }
-    println!("\nRörelseresultat: {}", report.rorelseresultat);
-    println!(
+    writeln!(out, "\nRörelseresultat: {}", report.rorelseresultat)?;
+    writeln!(
+        out,
         "Resultat efter finansiella poster: {}",
         report.resultat_efter_finansiella_poster
-    );
-    println!("Resultat före skatt: {}", report.resultat_fore_skatt);
-    println!("Årets resultat: {}", report.arets_resultat);
+    )?;
+    writeln!(out, "Resultat före skatt: {}", report.resultat_fore_skatt)?;
+    writeln!(out, "Årets resultat: {}", report.arets_resultat)?;
+    Ok(())
 }
 
-pub(crate) fn print_balansrakning(report: &BalansRakning) {
-    println!("BALANSRÄKNING  {}", report.as_of);
-    println!("{}", "=".repeat(60));
-    println!("\nTillgångar");
-    print_statement_lines(&report.assets);
-    println!("Summa tillgångar: {}", report.total_assets);
-    println!("\nEget kapital");
-    print_statement_lines(&report.equity);
-    println!("  Årets resultat: {}", report.arets_resultat);
-    println!(
+pub(crate) fn print_balansrakning(out: &mut dyn Write, report: &BalansRakning) -> io::Result<()> {
+    writeln!(out, "BALANSRÄKNING  {}", report.as_of)?;
+    writeln!(out, "{}", "=".repeat(60))?;
+    writeln!(out, "\nTillgångar")?;
+    print_statement_lines(out, &report.assets)?;
+    writeln!(out, "Summa tillgångar: {}", report.total_assets)?;
+    writeln!(out, "\nEget kapital")?;
+    print_statement_lines(out, &report.equity)?;
+    writeln!(out, "  Årets resultat: {}", report.arets_resultat)?;
+    writeln!(
+        out,
         "  Tidigare års ej bokförda resultat: {}",
         report.prior_years_unbooked_result
-    );
-    println!("Summa eget kapital: {}", report.total_equity);
-    println!("\nSkulder");
-    print_statement_lines(&report.liabilities);
-    println!("Summa skulder: {}", report.total_liabilities);
-    println!(
+    )?;
+    writeln!(out, "Summa eget kapital: {}", report.total_equity)?;
+    writeln!(out, "\nSkulder")?;
+    print_statement_lines(out, &report.liabilities)?;
+    writeln!(out, "Summa skulder: {}", report.total_liabilities)?;
+    writeln!(
+        out,
         "\nSumma eget kapital och skulder: {}",
         report.total_equity + report.total_liabilities
-    );
+    )?;
     if !report.is_balanced() {
-        println!("Differens: {}", report.difference());
+        writeln!(out, "Differens: {}", report.difference())?;
     }
+    Ok(())
 }
 
-pub(crate) fn print_moms(report: &Momsdeklaration) {
-    println!(
+pub(crate) fn print_moms(out: &mut dyn Write, report: &Momsdeklaration) -> io::Result<()> {
+    writeln!(
+        out,
         "MOMSDEKLARATION  {}  -  {}",
         report.period.start, report.period.end
-    );
-    println!("{}", "=".repeat(50));
+    )?;
+    writeln!(out, "{}", "=".repeat(50))?;
     for (ruta, amount) in &report.boxes {
-        println!("Ruta {:02}: {:>14}", ruta.code(), amount);
+        writeln!(out, "Ruta {:02}: {:>14}", ruta.code(), amount)?;
     }
-    println!("Ruta 49: {:>14}", report.box_49);
+    writeln!(out, "Ruta 49: {:>14}", report.box_49)?;
+    Ok(())
 }

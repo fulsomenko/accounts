@@ -145,3 +145,86 @@ pub fn closed_2025() -> (tempfile::TempDir, String) {
         .success();
     (dir, loc)
 }
+
+pub fn envelope(stdout: &[u8]) -> serde_json::Value {
+    let text = std::str::from_utf8(stdout).unwrap();
+    assert_eq!(text.lines().count(), 1, "expected one stdout line: {text}");
+    serde_json::from_str(text).unwrap()
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Setup {
+    Empty,
+    Seeded,
+    WithDraft,
+    ClosedYear,
+    WithSieFile,
+}
+
+pub struct Fixture {
+    pub dir: TempDir,
+    pub locator: String,
+    pub draft_id: Option<String>,
+    pub voucher_id: Option<String>,
+    pub sie_file: Option<std::path::PathBuf>,
+    pub other: Option<TempDir>,
+}
+
+const SEED_LINES: [&str; 3] = ["1510:d:12500", "3001:c:10000:out25", "2610:c:2500"];
+
+fn seed(locator: &str) -> String {
+    first_id(&post(locator, "2026-03-15", "Konsultarvode", &SEED_LINES))
+}
+
+pub fn fixture(setup: Setup) -> Fixture {
+    let dir = TempDir::new().unwrap();
+    let locator = books(&dir);
+    let mut f = Fixture {
+        dir,
+        locator,
+        draft_id: None,
+        voucher_id: None,
+        sie_file: None,
+        other: None,
+    };
+    if matches!(setup, Setup::Empty) {
+        return f;
+    }
+    init(&f.locator);
+    f.voucher_id = Some(seed(&f.locator));
+    match setup {
+        Setup::WithDraft => {
+            f.draft_id = Some(first_id(&draft_simple(
+                &f.locator,
+                "2026-03-16",
+                "Utkast",
+                "50",
+            )));
+        }
+        Setup::ClosedYear => {
+            cli(&f.locator)
+                .args(["bokslut", "close", "--year", "2026"])
+                .assert()
+                .success();
+            std::fs::write(f.dir.path().join("verksamhet.txt"), "Konsultverksamhet.").unwrap();
+            std::fs::write(f.dir.path().join("handelser.txt"), "Inga handelser.").unwrap();
+        }
+        Setup::WithSieFile => with_sie_file(&mut f),
+        Setup::Empty | Setup::Seeded => {}
+    }
+    f
+}
+
+fn with_sie_file(f: &mut Fixture) {
+    let file = f.dir.path().join("one.se");
+    cli(&f.locator)
+        .args(["sie", "export", "--year", "2026", "-o"])
+        .arg(&file)
+        .assert()
+        .success();
+    let other = TempDir::new().unwrap();
+    f.locator = books(&other);
+    init(&f.locator);
+    f.sie_file = Some(file);
+    f.other = Some(other);
+}
