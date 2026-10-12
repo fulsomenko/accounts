@@ -142,6 +142,9 @@ dependencies = [
 name = "accounting-service"
 version = "0.1.0"
 dependencies = [
+ "accounting-backend",
+ "accounting-backend-memory",
+ "accounting-backend-sqlite",
  "accounting-core",
  "accounting-domain",
  "accounting-persistence",

@@ -135,6 +135,7 @@ High-level operations over a `StorageProvider`.
 - `AccountingService<S>` — accounts, journal entries, ledger access
 - `ReportingService` — trial balance, balance sheet, income statement
 - `VatReportingService` — VAT period report (output 25%/12%/6%, input VAT, EU/export sales)
+- `AccountingContext` implements `AccountingOperations` over an `Arc<dyn AccountingBackend>` with injected clock and ids; mutations return an `Invalidation`; `open_context(locator, &default_registry())` opens a backend without writing
 - `open_store(path)` — opens the JSON snapshot store; `.sqlite`/`.db` paths are rejected until the SQLite backend lands
 
 ### `accounting-cli`

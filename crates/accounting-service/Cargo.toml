@@ -6,13 +6,18 @@ license.workspace = true
 description = "Service layer implementing accounting operations over pluggable storage"
 
 [features]
-default = ["json"]
+default = ["json", "sqlite", "memory"]
 json = ["dep:kanban-persistence-json"]
+sqlite = ["dep:accounting-backend-sqlite"]
+memory = ["dep:accounting-backend-memory"]
 
 [dependencies]
 accounting-core.workspace = true
 accounting-domain.workspace = true
 accounting-persistence.workspace = true
+accounting-backend.workspace = true
+accounting-backend-sqlite = { workspace = true, optional = true }
+accounting-backend-memory = { workspace = true, optional = true }
 kanban-persistence.workspace = true
 kanban-persistence-json = { workspace = true, optional = true }
 tokio.workspace = true
@@ -25,4 +30,5 @@ rust_decimal.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+accounting-backend-memory = { workspace = true, features = ["test-helpers"] }
 tempfile.workspace = true
