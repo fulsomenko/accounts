@@ -11,11 +11,12 @@ A **double-entry Swedish accounting system** written in Rust, comprising:
 - **TUI** — Ratatui-based terminal user interface for interactive account/ledger browsing
 - **CLI** — Clap-based command-line interface for scripting and batch operations
 - **MCP server** — Model Context Protocol server for AI assistant integration
-- **Domain library** — Pure business logic, BAS chart-of-accounts, SIE export, VAT calculation
-- **Persistence library** — Snapshot-based storage backed by kanban-persistence (JSON)
-- **Service library** — High-level orchestration over the storage layer
+- **HTTP server**: axum server exposing the storage port and reports, with a matching HTTP backend client
+- **Domain library**: Pure business logic: vouchers, reports, moms, bokslut, BAS chart of accounts, SIE, SRU, K2
+- **Backends**: One storage port with in-memory, SQLite and HTTP adapters
+- **Service library**: `AccountingContext` and the operations every app consumes
 
-All accounting data conforms to **Swedish BAS** (Bas2007) standards and the **SIE 4** export format.
+All accounting data conforms to the **Swedish BAS 2026** chart of accounts and the **SIE 4** format.
 
 ---
 
@@ -24,21 +25,27 @@ All accounting data conforms to **Swedish BAS** (Bas2007) standards and the **SI
 Every layer may only depend on layers below it:
 
 ```
-accounting-core          <- error types, type aliases (AccountingError, AccountingResult, Decimal)
+accounting-core            <- error types, type aliases (AccountingError, AccountingResult)
        |
-accounting-domain        <- pure domain models + business logic (no I/O)
+accounting-domain          <- pure domain logic (no async, no I/O, no Utc::now()/Uuid::new_v4())
        |
-accounting-backend       <- storage port: AccountingBackend traits, StorageError, backend registry
+accounting-api             <- wire DTOs, ApiError/ErrorCode (serde only)
        |
-accounting-persistence   <- repository traits + snapshot storage implementation
+accounting-backend         <- storage port: AccountingBackend traits, StorageError, BackendRegistry
        |
-accounting-service       <- high-level service orchestration (AccountingService, ReportingService...)
+accounting-backend-memory  <- in-memory adapter + shared contract suite (feature test-helpers)
+accounting-backend-sqlite  <- SQLite adapter
+accounting-backend-http    <- reqwest client adapter for accounting-server
        |
-accounting-cli           <- Clap CLI binary
-accounting-tui           <- Ratatui TUI binary
-accounting-mcp           <- rmcp MCP server binary
-accounting-server        <- axum HTTP server binary
+accounting-service         <- AccountingContext + AccountingOperations
+       |
+accounting-server          <- axum HTTP server binary
+accounting-cli             <- Clap CLI binary
+accounting-tui             <- Ratatui TUI binary
+accounting-mcp             <- rmcp MCP server binary
 ```
+
+Rule: `accounting-domain` has no async, no I/O, and never calls `Utc::now()` or `Uuid::new_v4()`; time and ids come in through the `Clock` and `IdGen` traits.
 
 No upward dependencies. No circular imports.
 
@@ -50,14 +57,13 @@ No upward dependencies. No circular imports.
 |---|---|
 | `accounting-core` | `AccountingError` enum, `AccountingResult<T>` alias, re-exports `Decimal`, `Uuid`, `NaiveDate` |
 | `accounting-api` | Wire-format DTOs, `ApiError`/`ErrorCode` and the `AccountingError` mapping shared by the HTTP server and client; `Amount` travels as a two-decimal string |
-| `accounting-domain` | Domain models (`Account`, `JournalEntry`, `LedgerTransaction`, ...), pure services (`JournalEntryService`, `VatCalculator`, `SieExportService`) |
+| `accounting-domain` | Pure domain: `Amount`, `Account`, `FiscalYear`, `DraftVoucher`/`PostedVoucher`, `AuditEvent`, report projections, momsdeklaration, closing vouchers, SIE 4, SRU, K2 |
 | `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
 | `accounting-backend-memory` | In-memory `AccountingBackend` (`MemoryBackend`, `MemoryBackendFactory`) and, behind feature `test-helpers`, the shared backend contract suite (`backend_contract_tests!`) |
 | `accounting-backend-sqlite` | SQLite `AccountingBackend` (`SqliteBackend`, `SqliteBackendFactory`): relational schema, ordered migrations recorded in `schema_migrations`, atomic posting in `BEGIN IMMEDIATE` transactions, immutability enforced by triggers |
 | `accounting-backend-http` | HTTP `AccountingBackend` (`HttpBackend`, `HttpBackendFactory`): forwards every port call to `accounting-server` with reqwest on the caller's runtime; claims `http(s)://` locators and records a compatibility notice at probe |
-| `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
-| `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
-| `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie/ink2 subcommands |
+| `accounting-service` | `AccountingContext` implementing `AccountingOperations` over `Arc<dyn AccountingBackend>`, `open_context()`, `default_registry()` |
+| `accounting-cli` | `accounting` binary: init/account/voucher/fiscal-year/bokslut/report/moms/sie/settings/audit/ink2/k2 subcommands |
 | `accounting-tui` | `accounting-tui` binary — live Ratatui dashboard |
 | `accounting-mcp` | `accounting-mcp` binary — MCP server with tool handlers |
 | `accounting-server` | `accounting-server` binary — axum HTTP server serving the port routes and report routes with the `accounting-api` DTOs |
@@ -70,7 +76,7 @@ The project uses **Nix** for a reproducible development environment:
 
 ```bash
 nix develop          # enter dev shell (provides rustup, cargo-watch, bacon, cargo-tarpaulin, ...)
-nix build .#cli      # also .#tui, .#mcp; .#default is the CLI
+nix build .#cli      # also .#tui, .#mcp, .#server; .#default is the CLI
 ```
 
 kanban crates come from `https://github.com/kanban-rs/kanban` pinned by `rev` in the root `Cargo.toml`; bump the rev in all four lines at once and commit the regenerated `Cargo.lock`.
@@ -115,10 +121,21 @@ Key exports: `AccountingError`, `AccountingResult<T>`, `Decimal`, `Uuid`, `Naive
 ### `accounting-domain`
 Pure, side-effect-free business logic.
 
-- **Models**: `Account`, `AccountBalance`, `JournalEntry`, `JournalEntryLine`, `LedgerTransaction`, `FiscalYear`, `PeriodLock`, `VatTransaction`, `SieDocument`, ...
+- **Models**: `Amount` (two decimals, half away from zero), `AccountNumber`, `Account`, `FiscalYear`, `CompanySettings`, `DraftVoucher`, `PostedVoucher`, `VoucherNumber`, `AuditEvent`, `VatCode`, `MomsRuta`
+- **Projections**: `reports` (balances, saldobalans, huvudbok, grundbok, verifikationslista, resultaträkning, balansräkning) and `moms` (momsdeklaration and the settlement voucher)
+- **Generators**: `closing` (bokslut vouchers), `generators` (accrual pairs, depreciation schedules), `PostedVoucher::storno`
+- **Filing formats**: `sie4` (writer and parser), `sru` (INK2 files)
 - **K2**: `k2::build_k2` builds the årsredovisning of a closed year (BAS range mapping, previous-year column, flerårsöversikt) and `k2::render_markdown` renders it
-- **Services**: `JournalEntryService::create()` / `create_reversal()`, `VatCalculator::determine_vat_code()` / `vat_from_gross()` / `vat_from_net()`, `SieExportService::generate_sie4()` / `serialize_sie4()` (legacy), and `accounting_domain::sie4` (`build_sie4` / `write_sie4`, CP437 via `oem_cp`) behind `AccountingOperations::export_sie4`
-- **Constants**: `default_bas_accounts()` — 35+ standard BAS account definitions
+- **Chart**: the BAS 2026 seed is `data/bas2026.csv`, provenance in `data/bas2026.source.txt`
+
+### `accounting-api`
+Wire-format DTOs under `v1`, `ApiError`/`ErrorCode` and the `AccountingError` mapping. Depends only on core and domain.
+
+### `accounting-backend`
+The storage port: `AccountingBackend` composed of `AccountStore`, `FiscalYearStore`, `VoucherStore`, `SettingsStore` and `AuditLog`, typed `StorageError`, `BackendFactory` and `BackendRegistry` (locator routing), and the shared posting helpers `resolve_year` and `prepare_post`.
+
+### `accounting-backend-memory`
+In-memory adapter (`MemoryBackend`) and, behind feature `test-helpers`, the contract suite macro `backend_contract_tests!` that every adapter invokes.
 
 ### `accounting-backend-sqlite`
 Relational SQLite storage for the `AccountingBackend` port.
@@ -135,21 +152,10 @@ HTTP storage for the `AccountingBackend` port, enabled through the `http` featur
 - `import_posted` is declined with `StorageUnsupported` because the server has no import route
 - Runs the shared contract suite against a live in-process `accounting-server`
 
-### `accounting-persistence`
-Repository traits and snapshot-based storage.
-
-- All repositories are `#[async_trait]` with `AccountingResult<T>` returns
-- `SnapshotStorageProviderInner` serialises the entire state as a JSON blob on every write
-- `create_snapshot_provider(store)` — seeds default BAS accounts on first use
-
 ### `accounting-service`
-High-level operations over a `StorageProvider`.
+High-level operations over the storage port.
 
-- `AccountingService<S>` — accounts, journal entries, ledger access
-- `ReportingService` — trial balance, balance sheet, income statement
-- `VatReportingService` — VAT period report (output 25%/12%/6%, input VAT, EU/export sales)
 - `AccountingContext` implements `AccountingOperations` over an `Arc<dyn AccountingBackend>` with injected clock and ids; mutations return an `Invalidation`; `open_context(locator, &default_registry())` opens a backend without writing
-- `open_store(path)` — opens the JSON snapshot store; `.sqlite`/`.db` paths are rejected until the SQLite backend lands
 
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
@@ -245,11 +251,20 @@ Run the server: `cargo run -p accounting-server -- memory:` (binds `127.0.0.1:51
 
 ---
 
+## Compliance documents
+
+- `docs/systemdokumentation.md` is the systemdokumentation required by BFL 5 kap 11 § (BFNAR 2013:2 kapitel 9)
+- `docs/behandlingshistorik.md` is the behandlingshistorik: the audit event kinds and the dated log of changes to the system
+
+A PR that changes a behandlingsregel (anything listed in systemdokumentation section 8) or the kontoplan mapping appends a row to the Förändringar table in docs/behandlingshistorik.md in the same PR. Both documents are written in Swedish.
+
+---
+
 ## Code Style Guidelines
 
 - Prefer `&str` parameters over `String` for read-only string arguments
 - Keep functions <= 30 lines; split larger ones
-- Use `thiserror` in library crates (`accounting-core`, `accounting-domain`, `accounting-persistence`)
+- Use `thiserror` for error types in every library crate (core, domain, api, backend and its adapters, service)
 - Use `anyhow` **only** in binary entry points (`main.rs` of cli/tui/mcp)
 - Newtype pattern for domain identifiers (e.g., `VoucherNumber(String)`)
 - No `unwrap()` or `expect()` in library code; propagate errors with `?`
@@ -287,11 +302,15 @@ async fn test_post_journal_entry_moves_to_posted() { ... }
 | Crate | Test type | Location |
 |---|---|---|
 | `accounting-core` | Inline `#[cfg(test)]` | `src/error.rs` |
-| `accounting-domain` | Inline `#[cfg(test)]` | Each `src/*.rs` + `src/services/*.rs` |
-| `accounting-persistence` | Inline `#[cfg(test)]` | `src/snapshot.rs` (uses real `JsonFileStore` + `tempfile`) |
-| `accounting-service` | Integration `tests/` | `tests/accounting_service_tests.rs`, `tests/reporting_tests.rs`, `tests/snapshot_roundtrip_tests.rs` |
-| `accounting-cli` | Integration `tests/` | `tests/cli_tests.rs` (uses `assert_cmd`) |
-| `accounting-tui` | Stub integration | `tests/tui_tests.rs` (storage init only) |
+| `accounting-domain` | Inline `#[cfg(test)]` | Each module's `tests.rs`/`*_tests.rs` or `tests/` directory under `src/` (fixtures in `tests/fixtures`) |
+| `accounting-api` | Inline `#[cfg(test)]` | DTO and error-mapping tests in `src/` |
+| `accounting-backend` | Integration `tests/` | `tests/{posting,posting_import,factory,filters,error_mapping}.rs` |
+| `accounting-backend-memory` | Contract suite | `tests/contract.rs` runs `backend_contract_tests!`; the macro lives behind feature `test-helpers` |
+| `accounting-backend-sqlite` | Contract suite | `tests/contract.rs` against a tempfile database, plus inline migration and schema tests |
+| `accounting-backend-http` | Contract suite | `tests/contract.rs` against an in-process `accounting-server`, plus `tests/{errors,locator_routing,probe,runtime}.rs` |
+| `accounting-service` | Integration `tests/` | `tests/context_*_tests.rs` (operations over `AccountingContext`), `tests/{close_year,moms,sie4_import,sie4_export,ink2_export,k2_render}_tests.rs`, `tests/registry_tests.rs` |
+| `accounting-cli` | Integration `tests/` | `tests/cli_*_tests.rs` and per-command files (uses `assert_cmd`; golden files in `tests/golden`) |
+| `accounting-tui` | Unit + integration | pure view-model and reducer tests under `src/views/` and `src/keymap.rs`; `tests/tui_tests.rs` |
 | `accounting-mcp` | Integration `tests/` | `tests/mcp_tests.rs`, `tests/mcp_files_tests.rs`, `tests/tool_list_pin.rs` (every tool called through a duplex rmcp client) |
 | `accounting-server` | Integration `tests/` | `tests/{health,vouchers,errors,entities,reports}.rs` (in-process router, feature `test-helpers`) |
 
@@ -300,10 +319,11 @@ async fn test_post_journal_entry_moves_to_posted() { ... }
 ## Development Workflow
 
 1. **Tests First** — write tests before implementation
-2. **Domain First** — implement pure domain logic in `accounting-domain` before wiring persistence
-3. **Persistence** — implement repository methods; test with `JsonFileStore` + `tempfile`
-4. **Service** — add service methods; test end-to-end with `open_store` + `tempfile`
-5. **TUI / CLI / MCP** — wire up the service; smoke-test with `assert_cmd`
+2. **Domain First**: implement pure domain logic in `accounting-domain` before touching storage
+3. **Backend contract**: add the behaviour to the port in `accounting-backend` and a case to the contract suite in `accounting-backend-memory`
+4. **Adapters**: implement it in the memory, SQLite and HTTP backends until the contract suite passes
+5. **Service**: add the `AccountingOperations` method; test with `AccountingContext` over a memory or tempfile backend
+6. **Apps**: wire the CLI, TUI, MCP and server; smoke-test with `assert_cmd`
 
 ---
 
@@ -313,7 +333,7 @@ async fn test_post_journal_entry_moves_to_posted() { ... }
 <type>(<scope>): <description>
 
 Types: feat | fix | refactor | test | docs | chore | perf
-Scope: core | domain | persistence | service | cli | tui | mcp | nix | ci
+Scope: core | domain | api | backend | backend-memory | backend-sqlite | backend-http | service | server | cli | tui | mcp | nix | ci | workspace
 ```
 
 Drop the `accounting-` prefix from scope names.
@@ -321,8 +341,8 @@ Drop the `accounting-` prefix from scope names.
 Examples:
 ```
 feat(domain): add period lock blocks_date helper
-fix(persistence): handle duplicate account creation gracefully
-test(service): add snapshot roundtrip integration tests
+fix(backend-sqlite): reject a duplicate account number with a conflict
+test(service): add close year integration tests
 chore(nix): add cargo-tarpaulin and bacon to dev shell
 ```
 
