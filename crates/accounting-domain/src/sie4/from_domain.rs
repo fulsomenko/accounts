@@ -141,6 +141,7 @@ fn sie_transaction(line: &VoucherLine) -> Sie4Transaction {
         amount: line.net(),
         date: None,
         text: line.description.clone().filter(|t| !t.is_empty()),
+        has_objects: false,
     }
 }
 

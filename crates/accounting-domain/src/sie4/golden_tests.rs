@@ -192,7 +192,7 @@ pub(super) fn worked_example_doc() -> Sie4Document {
     .expect("build")
 }
 
-const FIXTURE: &[u8] = include_bytes!("../../tests/fixtures/minimal.se");
+pub(super) const FIXTURE: &[u8] = include_bytes!("../../tests/fixtures/minimal.se");
 
 fn first_difference(actual: &[u8], expected: &[u8]) -> Option<usize> {
     let shared = actual.len().min(expected.len());

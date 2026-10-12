@@ -68,4 +68,6 @@ pub struct Sie4Transaction {
     pub amount: Amount,
     pub date: Option<NaiveDate>,
     pub text: Option<String>,
+    /// True when the source record carried a non-empty object list, which is not imported.
+    pub has_objects: bool,
 }

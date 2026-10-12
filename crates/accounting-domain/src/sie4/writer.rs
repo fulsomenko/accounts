@@ -159,6 +159,7 @@ mod tests {
                 amount: amount("-10"),
                 date: None,
                 text: text.map(str::to_string),
+                has_objects: false,
             }],
         }
     }
