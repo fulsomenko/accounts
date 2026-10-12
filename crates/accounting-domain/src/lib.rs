@@ -20,7 +20,10 @@ pub mod period_lock;
 pub mod services;
 pub mod settings;
 pub mod sie;
+#[cfg(test)]
+mod test_fixtures;
 pub mod vat;
+pub mod voucher;
 
 pub use account::{Account, AccountBalance, AccountType};
 pub use account_number::{AccountClass, AccountNumber};
