@@ -11,4 +11,5 @@ pub mod settings;
 pub mod sie;
 pub mod vat;
 pub mod voucher;
+pub mod voucher_generate;
 pub mod voucher_write;

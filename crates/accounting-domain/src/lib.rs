@@ -8,6 +8,7 @@ pub mod closing;
 pub mod codes;
 pub mod expense;
 pub mod fiscal_year;
+pub mod generators;
 pub mod id_gen;
 pub mod ids;
 pub mod income;

@@ -1,3 +1,4 @@
+use super::voucher_generate::{self, GenerateCommands};
 use super::voucher_write::{self, VoucherInput};
 use crate::commands::StatusFilter;
 use crate::error::{CliError, CliResult};
@@ -46,6 +47,11 @@ pub enum VoucherCommands {
     Draft {
         #[command(subcommand)]
         cmd: DraftCommands,
+    },
+    /// Generate accrual reversal pairs and depreciation schedules as drafts
+    Generate {
+        #[command(subcommand)]
+        cmd: GenerateCommands,
     },
 }
 
@@ -122,6 +128,7 @@ pub async fn handle(
         VoucherCommands::Draft {
             cmd: DraftCommands::Delete { id },
         } => voucher_write::draft_delete(ctx, id, fmt).await,
+        VoucherCommands::Generate { cmd } => voucher_generate::handle(cmd, ctx, fmt).await,
     }
 }
 

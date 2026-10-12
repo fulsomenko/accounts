@@ -163,6 +163,52 @@ fn json_cases() -> Vec<JsonCase> {
             args: |f| v(&["voucher", "draft", "delete", &id(&f.draft_id)]),
         },
         JsonCase {
+            path: &["voucher", "generate", "accrual"],
+            setup: Setup::Seeded,
+            args: |_| {
+                v(&[
+                    "voucher",
+                    "generate",
+                    "accrual",
+                    "--date",
+                    "2026-03-31",
+                    "--amount",
+                    "3000",
+                    "--result-account",
+                    "5010",
+                    "--accrual-account",
+                    "1710",
+                    "--reversal-date",
+                    "2026-04-01",
+                    "--description",
+                    "Hyra",
+                ])
+            },
+        },
+        JsonCase {
+            path: &["voucher", "generate", "depreciation"],
+            setup: Setup::Seeded,
+            args: |_| {
+                v(&[
+                    "voucher",
+                    "generate",
+                    "depreciation",
+                    "--cost",
+                    "12000",
+                    "--start",
+                    "2026-01-15",
+                    "--months",
+                    "12",
+                    "--asset-account",
+                    "1220",
+                    "--accum-account",
+                    "1229",
+                    "--expense-account",
+                    "7832",
+                ])
+            },
+        },
+        JsonCase {
             path: &["fiscal-year", "create"],
             setup: Setup::Seeded,
             args: |_| {
