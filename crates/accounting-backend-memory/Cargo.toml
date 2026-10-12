@@ -1,0 +1,27 @@
+[package]
+name = "accounting-backend-memory"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "In-memory AccountingBackend and the shared backend contract test suite"
+
+[features]
+# Exposes `contract` (pub async fn per case) and the `backend_contract_tests!` macro.
+test-helpers = ["dep:tokio"]
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-backend.workspace = true
+async-trait.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tokio = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[[test]]
+name = "contract"
+path = "tests/contract.rs"
+required-features = ["test-helpers"]

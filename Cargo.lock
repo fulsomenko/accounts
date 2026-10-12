@@ -16,6 +16,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "accounting-backend-memory"
+version = "0.1.0"
+dependencies = [
+ "accounting-backend",
+ "accounting-core",
+ "accounting-domain",
+ "async-trait",
+ "chrono",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "accounting-cli"
 version = "0.1.0"
 dependencies = [

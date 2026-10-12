@@ -4,6 +4,7 @@ members = [
     "crates/accounting-core",
     "crates/accounting-domain",
     "crates/accounting-backend",
+    "crates/accounting-backend-memory",
     "crates/accounting-persistence",
     "crates/accounting-service",
     "crates/accounting-tui",
@@ -22,6 +23,7 @@ description = "Swedish double-entry accounting system with MCP server and TUI"
 accounting-core = { path = "crates/accounting-core" }
 accounting-domain = { path = "crates/accounting-domain" }
 accounting-backend = { path = "crates/accounting-backend" }
+accounting-backend-memory = { path = "crates/accounting-backend-memory" }
 accounting-persistence = { path = "crates/accounting-persistence" }
 accounting-service = { path = "crates/accounting-service" }
 accounting-tui = { path = "crates/accounting-tui", default-features = false }

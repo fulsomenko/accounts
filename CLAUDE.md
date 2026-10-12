@@ -50,6 +50,7 @@ No upward dependencies. No circular imports.
 | `accounting-core` | `AccountingError` enum, `AccountingResult<T>` alias, re-exports `Decimal`, `Uuid`, `NaiveDate` |
 | `accounting-domain` | Domain models (`Account`, `JournalEntry`, `LedgerTransaction`, ...), pure services (`JournalEntryService`, `VatCalculator`, `SieExportService`) |
 | `accounting-backend` | `AccountingBackend` port traits, `StorageError`, `BackendRegistry`, `prepare_post` posting helper |
+| `accounting-backend-memory` | In-memory `AccountingBackend` (`MemoryBackend`, `MemoryBackendFactory`) and, behind feature `test-helpers`, the shared backend contract suite (`backend_contract_tests!`) |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
 | `accounting-cli` | `accounting` binary — account/journal/report/vat/sie subcommands |
@@ -177,6 +178,10 @@ fn test_create_journal_entry_imbalanced_returns_error() { ... }
 #[tokio::test]
 async fn test_post_journal_entry_moves_to_posted() { ... }
 ```
+
+### Contract suite
+
+`accounting-backend-memory` (feature `test-helpers`) defines what a correct backend is; every adapter invokes `backend_contract_tests!`. `cargo test --workspace --all-features` runs it.
 
 ### Coverage Matrix
 
