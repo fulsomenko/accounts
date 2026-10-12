@@ -102,20 +102,16 @@ version = "0.1.0"
 dependencies = [
  "accounting-core",
  "accounting-domain",
- "accounting-persistence",
  "accounting-service",
  "anyhow",
- "async-trait",
  "chrono",
+ "clap",
  "rmcp",
- "rust_decimal",
  "serde",
  "serde_json",
- "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",
- "uuid",
 ]
 
 [[package]]

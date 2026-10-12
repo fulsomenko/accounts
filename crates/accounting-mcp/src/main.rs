@@ -1,25 +1,19 @@
-#[cfg(not(feature = "json"))]
-compile_error!("accounting-mcp binary requires the `json` backend feature.");
+#[cfg(not(any(feature = "sqlite", feature = "memory")))]
+compile_error!("accounting-mcp requires a backend feature: `sqlite` or `memory`.");
 
-use anyhow::Result;
+use clap::Parser;
 
-mod server;
+#[derive(Parser)]
+#[command(name = "accounting-mcp", version, about = "Accounting MCP server")]
+struct Args {
+    /// Data locator: a .sqlite/.db path or memory:
+    #[arg(env = "ACCOUNTING_DATA", default_value = "accounting.sqlite")]
+    locator: String,
+}
 
 #[tokio::main]
-async fn main() -> Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive(tracing::Level::INFO.into()),
-        )
-        .with_writer(std::io::stderr)
-        .init();
-
-    let args: Vec<String> = std::env::args().collect();
-    let data_file = args
-        .get(1)
-        .cloned()
-        .unwrap_or_else(|| "accounting.json".into());
-
-    server::McpServer::new(data_file).run().await
+async fn main() -> anyhow::Result<()> {
+    accounting_mcp::McpServer::new(Args::parse().locator)
+        .run()
+        .await
 }
