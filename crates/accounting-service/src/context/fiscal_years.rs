@@ -130,3 +130,13 @@ impl AccountingContext {
             .ok_or_else(|| not_found("fiscal year", date))
     }
 }
+
+impl AccountingContext {
+    pub(crate) async fn year_by_id(&self, id: FiscalYearId) -> AccountingResult<FiscalYear> {
+        let years = self.backend.list_fiscal_years().await?;
+        years
+            .into_iter()
+            .find(|y| y.id() == id)
+            .ok_or_else(|| not_found("fiscal year", id))
+    }
+}

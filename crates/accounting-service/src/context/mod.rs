@@ -18,6 +18,7 @@ use accounting_backend::{AccountingBackend, PostingMeta};
 use accounting_core::{AccountingError, AccountingResult};
 use accounting_domain::audit::{AuditEvent, AuditKind};
 use accounting_domain::chart::Account;
+use accounting_domain::k2::{K2Document, K2Input};
 use accounting_domain::moms::Momsdeklaration;
 use accounting_domain::period::FiscalYear;
 use accounting_domain::reports::{
@@ -123,14 +124,6 @@ impl AccountingContext {
     pub(crate) async fn load_settings(&self) -> AccountingResult<CompanySettings> {
         let settings = self.backend.get_settings().await?;
         settings.ok_or_else(|| not_found("settings", "company"))
-    }
-
-    pub(crate) async fn year_by_id(&self, id: FiscalYearId) -> AccountingResult<FiscalYear> {
-        let years = self.backend.list_fiscal_years().await?;
-        years
-            .into_iter()
-            .find(|y| y.id() == id)
-            .ok_or_else(|| not_found("fiscal year", id))
     }
 }
 
@@ -290,5 +283,12 @@ impl AccountingOperations for AccountingContext {
         req: Ink2Request,
     ) -> AccountingResult<SruFiles> {
         self.export_ink2_impl(year, req).await
+    }
+    async fn k2_document(
+        &self,
+        year: FiscalYearId,
+        input: K2Input,
+    ) -> AccountingResult<K2Document> {
+        self.k2_document_impl(year, input).await
     }
 }

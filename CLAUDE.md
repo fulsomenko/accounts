@@ -113,6 +113,7 @@ Key exports: `AccountingError`, `AccountingResult<T>`, `Decimal`, `Uuid`, `Naive
 Pure, side-effect-free business logic.
 
 - **Models**: `Account`, `AccountBalance`, `JournalEntry`, `JournalEntryLine`, `LedgerTransaction`, `FiscalYear`, `PeriodLock`, `VatTransaction`, `SieDocument`, ...
+- **K2**: `k2::build_k2` builds the årsredovisning of a closed year (BAS range mapping, previous-year column, flerårsöversikt) and `k2::render_markdown` renders it
 - **Services**: `JournalEntryService::create()` / `create_reversal()`, `VatCalculator::determine_vat_code()` / `vat_from_gross()` / `vat_from_net()`, `SieExportService::generate_sie4()` / `serialize_sie4()` (legacy), and `accounting_domain::sie4` (`build_sie4` / `write_sie4`, CP437 via `oem_cp`) behind `AccountingOperations::export_sie4`
 - **Constants**: `default_bas_accounts()` — 35+ standard BAS account definitions
 
@@ -143,7 +144,7 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`, `ink2 export --year YYYY -o DIR --postnr NNNNN --postort ORT [--adress A] [--uppdragstagare ja|nej] [--revision ja|nej] [--adjust FIELD=AMOUNT]`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`, `ink2 export --year YYYY -o DIR --postnr NNNNN --postort ORT [--adress A] [--uppdragstagare ja|nej] [--revision ja|nej] [--adjust FIELD=AMOUNT]`, `k2 render --year YYYY --verksamhet FILE --handelser FILE --styrelse NAME [--styrelse NAME] [-o FILE] [--anstallda N] [--anstallda-foregaende N] [--utdelning AMOUNT]`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
 Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
 

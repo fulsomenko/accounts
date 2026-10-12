@@ -1,5 +1,7 @@
 use super::AccountingContext;
+use accounting_backend::PostedFilter;
 use accounting_core::{AccountingError, AccountingResult};
+use accounting_domain::k2::{build_k2, K2Document, K2Input};
 use accounting_domain::period::FiscalYear;
 use accounting_domain::reports::LedgerView;
 use accounting_domain::settings::CompanySettings;
@@ -57,6 +59,24 @@ impl AccountingContext {
             info: write_info(&info)?,
             blanketter: write_blanketter(&blocks)?,
         })
+    }
+
+    pub(crate) async fn k2_document_impl(
+        &self,
+        year: FiscalYearId,
+        input: K2Input,
+    ) -> AccountingResult<K2Document> {
+        let settings = self.load_settings().await?;
+        let years = self.backend.list_fiscal_years().await?;
+        let vouchers = self.backend.list_posted(&PostedFilter::default()).await?;
+        build_k2(
+            &settings.name,
+            &settings.org_number,
+            &years,
+            year,
+            &vouchers,
+            input,
+        )
     }
 
     async fn ink2_balances(&self, fy: &FiscalYear) -> AccountingResult<(AmountMap, AmountMap)> {

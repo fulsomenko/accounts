@@ -12,6 +12,7 @@ pub mod id_gen;
 pub mod ids;
 pub mod income;
 pub mod journal_entry;
+pub mod k2;
 pub mod ledger;
 pub mod moms;
 pub mod money;

@@ -116,3 +116,32 @@ pub fn init_company(locator: &str, year_start: &str, year_end: &str) {
         .assert()
         .success();
 }
+
+pub fn closed_2025() -> (tempfile::TempDir, String) {
+    let dir = tempfile::TempDir::new().unwrap();
+    let loc = books(&dir);
+    init_company(&loc, "2025-01-01", "2025-12-31");
+    post(
+        &loc,
+        "2025-01-10",
+        "Aktiekapital inbetalt",
+        &["1930:d:25000", "2081:c:25000"],
+    );
+    post(
+        &loc,
+        "2025-03-01",
+        "Fakturering",
+        &["1930:d:12500", "3001:c:10000", "2611:c:2500"],
+    );
+    post(
+        &loc,
+        "2025-04-01",
+        "Bankavgift",
+        &["6570:d:1200", "1930:c:1200"],
+    );
+    cli(&loc)
+        .args(["bokslut", "close", "--year", "2025", "--tax", "1813.00"])
+        .assert()
+        .success();
+    (dir, loc)
+}

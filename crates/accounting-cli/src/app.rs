@@ -49,6 +49,7 @@ async fn dispatch(cmd: Commands, ctx: &AccountingContext) -> Result<()> {
         Commands::Moms { cmd } => cmd::moms::handle(cmd, ctx).await,
         Commands::Sie { cmd } => cmd::sie::handle(cmd, ctx).await,
         Commands::Ink2 { cmd } => cmd::ink2::handle(cmd, ctx).await,
+        Commands::K2 { cmd } => cmd::k2::handle(cmd, ctx).await,
     }
 }
 

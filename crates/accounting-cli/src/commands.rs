@@ -5,6 +5,7 @@ use crate::cmd::report::ReportCommands;
 use crate::cmd::voucher::VoucherCommands;
 use crate::year_arg::YearArg;
 use accounting_domain::settings::VatPeriod;
+use accounting_domain::Amount;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -78,6 +79,11 @@ pub enum Commands {
     Ink2 {
         #[command(subcommand)]
         cmd: Ink2Commands,
+    },
+    /// K2 årsredovisning
+    K2 {
+        #[command(subcommand)]
+        cmd: K2Commands,
     },
 }
 
@@ -221,5 +227,35 @@ pub enum Ink2Commands {
         /// INK2S input field in whole kronor, e.g. --adjust 7653=1200
         #[arg(long = "adjust")]
         adjust: Vec<String>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum K2Commands {
+    /// Render the årsredovisning of a closed fiscal year as Markdown
+    Render {
+        /// Calendar year of the fiscal year's end date, e.g. 2025
+        #[arg(long)]
+        year: YearArg,
+        #[arg(short, long, default_value = "arsredovisning.md")]
+        output: PathBuf,
+        /// File with the "Allmänt om verksamheten" text
+        #[arg(long)]
+        verksamhet: PathBuf,
+        /// File with the "Väsentliga händelser under räkenskapsåret" text
+        #[arg(long)]
+        handelser: PathBuf,
+        /// Medelantalet anställda under året
+        #[arg(long, default_value_t = 0)]
+        anstallda: u32,
+        /// Medelantalet anställda föregående år
+        #[arg(long)]
+        anstallda_foregaende: Option<u32>,
+        /// Föreslagen utdelning i kronor
+        #[arg(long, default_value = "0")]
+        utdelning: Amount,
+        /// Board member name, repeat per member
+        #[arg(long = "styrelse", required = true)]
+        styrelse: Vec<String>,
     },
 }

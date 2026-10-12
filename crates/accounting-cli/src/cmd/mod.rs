@@ -3,6 +3,7 @@ pub mod bokslut;
 pub mod fiscal_year;
 pub mod init;
 pub mod ink2;
+pub mod k2;
 pub mod moms;
 pub mod report;
 pub mod sie;

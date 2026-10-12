@@ -7,6 +7,7 @@ use crate::invalidation::Invalidation;
 use accounting_core::AccountingResult;
 use accounting_domain::audit::AuditEvent;
 use accounting_domain::chart::Account;
+use accounting_domain::k2::{K2Document, K2Input};
 use accounting_domain::moms::Momsdeklaration;
 use accounting_domain::period::FiscalYear;
 use accounting_domain::reports::{
@@ -117,4 +118,8 @@ pub trait AccountingOperations: Send + Sync {
     /// INFO.SRU and BLANKETTER.SRU (INK2, INK2R, INK2S) for a closed fiscal year.
     async fn export_ink2(&self, year: FiscalYearId, req: Ink2Request)
         -> AccountingResult<SruFiles>;
+
+    /// The K2 årsredovisning of a closed fiscal year, ready to render.
+    async fn k2_document(&self, year: FiscalYearId, input: K2Input)
+        -> AccountingResult<K2Document>;
 }
