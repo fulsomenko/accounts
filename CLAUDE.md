@@ -37,6 +37,7 @@ accounting-service       <- high-level service orchestration (AccountingService,
 accounting-cli           <- Clap CLI binary
 accounting-tui           <- Ratatui TUI binary
 accounting-mcp           <- rmcp MCP server binary
+accounting-server        <- axum HTTP server binary
 ```
 
 No upward dependencies. No circular imports.
@@ -58,6 +59,7 @@ No upward dependencies. No circular imports.
 | `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie/ink2 subcommands |
 | `accounting-tui` | `accounting-tui` binary — live Ratatui dashboard |
 | `accounting-mcp` | `accounting-mcp` binary — MCP server with tool handlers |
+| `accounting-server` | `accounting-server` binary — axum HTTP server serving the port routes and report routes with the `accounting-api` DTOs |
 
 ---
 
@@ -190,6 +192,11 @@ Tools: `list_accounts`, `get_account_balance`, `list_journal_entries`, `post_jou
 
 `list_accounts`, `get_account_balance` and `get_account_transactions` return balances in the presented sign (equity, liabilities and revenue positive); `trial_balance` keeps the internal debit minus credit sign.
 
+### `accounting-server`
+Axum 0.8 server that opens an `AccountingContext` from a locator and serves one route per storage port method (`/v1/accounts`, `/v1/vouchers`, ...), the report routes under `/v1/reports/*` and `GET /health`.
+
+Run the server: `cargo run -p accounting-server -- memory:` (binds `127.0.0.1:5178`; `--addr` or `ACCOUNTING_ADDR` overrides, IP literals only). Remote locators are refused. Every error response is the `ApiError` envelope.
+
 ---
 
 ## Code Style Guidelines
@@ -240,6 +247,7 @@ async fn test_post_journal_entry_moves_to_posted() { ... }
 | `accounting-cli` | Integration `tests/` | `tests/cli_tests.rs` (uses `assert_cmd`) |
 | `accounting-tui` | Stub integration | `tests/tui_tests.rs` (storage init only) |
 | `accounting-mcp` | Integration `tests/` | `tests/mcp_tests.rs` (tool-call verification via service) |
+| `accounting-server` | Integration `tests/` | `tests/{health,vouchers,errors,entities,reports}.rs` (in-process router, feature `test-helpers`) |
 
 ---
 

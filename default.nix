@@ -65,4 +65,11 @@ in
     description = "Swedish double-entry accounting system MCP server";
     linksKanbanTui = false;
   };
+
+  server = mkAccountingPackage {
+    cargoPackage = "accounting-server";
+    mainProgram = "accounting-server";
+    description = "Swedish double-entry accounting system HTTP server";
+    linksKanbanTui = false;
+  };
 }

@@ -1,0 +1,67 @@
+[package]
+name = "accounting-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "HTTP API server for the accounting system"
+
+[lib]
+name = "accounting_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "accounting-server"
+path = "src/main.rs"
+
+[features]
+test-helpers = ["dep:tower", "dep:accounting-backend-memory"]
+
+[dependencies]
+accounting-core.workspace = true
+accounting-domain.workspace = true
+accounting-api.workspace = true
+accounting-backend.workspace = true
+accounting-service.workspace = true
+accounting-backend-memory = { workspace = true, optional = true }
+axum.workspace = true
+tower = { workspace = true, optional = true }
+tower-http.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+accounting-backend-memory.workspace = true
+tower.workspace = true
+
+[[test]]
+name = "health"
+path = "tests/health.rs"
+required-features = ["test-helpers"]
+
+[[test]]
+name = "vouchers"
+path = "tests/vouchers.rs"
+required-features = ["test-helpers"]
+
+[[test]]
+name = "errors"
+path = "tests/errors.rs"
+required-features = ["test-helpers"]
+
+[[test]]
+name = "entities"
+path = "tests/entities.rs"
+required-features = ["test-helpers"]
+
+[[test]]
+name = "reports"
+path = "tests/reports.rs"
+required-features = ["test-helpers"]
