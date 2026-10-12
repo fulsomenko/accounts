@@ -1,6 +1,34 @@
 use accounting_core::AccountingError;
 use rmcp::model::ErrorData as McpError;
 
+/// Everything a tool body can fail with, before it becomes a protocol error.
+#[derive(Debug, thiserror::Error)]
+pub enum McpToolError {
+    #[error(transparent)]
+    Accounting(#[from] AccountingError),
+    #[error("{field}: {message}")]
+    InvalidArgument {
+        field: &'static str,
+        message: String,
+    },
+    #[error("cannot write {path}: {source}")]
+    Io {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
+}
+
+impl From<McpToolError> for McpError {
+    fn from(e: McpToolError) -> Self {
+        match e {
+            McpToolError::Accounting(inner) => to_mcp_error(inner),
+            McpToolError::InvalidArgument { .. } => McpError::invalid_params(e.to_string(), None),
+            McpToolError::Io { .. } => McpError::internal_error(e.to_string(), None),
+        }
+    }
+}
+
 /// Client-correctable errors become INVALID_PARAMS; server faults INTERNAL_ERROR.
 pub fn to_mcp_error(e: AccountingError) -> McpError {
     if is_server_fault(&e) {
@@ -97,5 +125,34 @@ mod tests {
             message: "boom".into(),
         });
         assert_eq!(e.code, ErrorCode::INTERNAL_ERROR);
+    }
+
+    #[test]
+    fn test_storage_error_maps_to_internal_error() {
+        use accounting_backend::StorageError;
+        let tool = McpToolError::from(AccountingError::from(StorageError::Unavailable(
+            "db".into(),
+        )));
+        assert_eq!(McpError::from(tool).code, ErrorCode::INTERNAL_ERROR);
+    }
+
+    #[test]
+    fn test_io_error_maps_to_internal_error() {
+        let tool = McpToolError::Io {
+            path: "/x".into(),
+            source: std::io::Error::other("denied"),
+        };
+        assert_eq!(McpError::from(tool).code, ErrorCode::INTERNAL_ERROR);
+    }
+
+    #[test]
+    fn test_invalid_argument_maps_to_invalid_params() {
+        let tool = McpToolError::InvalidArgument {
+            field: "date",
+            message: "bad".into(),
+        };
+        let e = McpError::from(tool);
+        assert_eq!(e.code, ErrorCode::INVALID_PARAMS);
+        assert!(e.message.contains("date"));
     }
 }
