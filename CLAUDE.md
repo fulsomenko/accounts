@@ -146,8 +146,11 @@ Subcommands: `account {list,show,create}`, `journal {list,show,post}`, `report {
 Global flag: `--data <path>` selects the storage file.
 
 ### `accounting-tui`
-Ratatui dashboard loaded via `--data <path>`. Displays all accounts with running balances.
-Keybindings: `q` / `Esc` to quit.
+Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidation` every mutation returns, and errors show in a footer status line.
+
+Flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`), `--actor <name>` (recorded as `posted_by`, env `ACCOUNTING_ACTOR`, default `tui`).
+
+Keybindings: `1`/`2`/`3` switch tabs (accounts, vouchers, reports), `j`/`k` scroll, `Enter` on an account opens its huvudbok, `n` starts a voucher form, `Ctrl-S` in the form saves a draft (it never posts), `Enter`/`e` on a draft resumes it, `P` posts the selected draft, `v` toggles saldobalans and moms in reports, `q` quits.
 
 ### `accounting-mcp`
 MCP server using `rmcp` 0.11 with stdio transport.

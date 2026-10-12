@@ -1,9 +1,8 @@
-#[cfg(not(feature = "json"))]
-compile_error!("accounting-tui binary requires the `json` backend feature.");
+#[cfg(not(any(feature = "sqlite", feature = "memory")))]
+compile_error!("accounting-tui requires a backend feature: `sqlite` or `memory`.");
 
 use anyhow::Result;
 use clap::Parser;
-use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -12,13 +11,21 @@ use std::path::PathBuf;
     about = "Interactive accounting terminal UI"
 )]
 struct Args {
-    /// Path to the accounting data file
-    #[arg(short, long, default_value = "accounting.json")]
-    data: PathBuf,
+    /// Data locator: a .sqlite/.db path or memory:
+    #[arg(
+        short,
+        long,
+        env = "ACCOUNTING_DATA",
+        default_value = "accounting.sqlite"
+    )]
+    data: String,
+    /// Name recorded as posted_by and audit actor
+    #[arg(long, env = "ACCOUNTING_ACTOR", default_value = "tui")]
+    actor: String,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let args = Args::parse();
-    accounting_tui::run(&args.data).await
+    accounting_tui::run(&args.data, &args.actor).await
 }

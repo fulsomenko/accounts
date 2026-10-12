@@ -1,36 +1,218 @@
-use accounting_service::{open_store, AccountingService};
-use tempfile::TempDir;
+use accounting_domain::settings::VatPeriod;
+use accounting_domain::{AccountNumber, Amount, OrgNumber, SeriesCode};
+use accounting_service::{
+    default_registry, open_context, AccountFilter, AccountingContext, AccountingOperations,
+    InitCompany,
+};
+use accounting_tui::App;
+use chrono::{Datelike, NaiveDate};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{backend::TestBackend, Terminal};
+use std::str::FromStr;
+use std::sync::Arc;
 
-/// Stub integration test: verify the storage layer used by the TUI initialises correctly.
-/// Full TUI rendering tests require an interactive terminal and are deferred.
-#[tokio::test]
-async fn test_tui_storage_initializes_with_bas_accounts() {
-    let dir = TempDir::new().unwrap();
-    let path = dir.path().join("tui_test.json");
-    let storage = open_store(&path).await.unwrap();
-    let svc = AccountingService::new(storage);
-    let accounts = svc.list_active_accounts().await.unwrap();
-    assert!(
-        !accounts.is_empty(),
-        "TUI storage should start with seeded BAS accounts"
-    );
+async fn open() -> AccountingContext {
+    open_context("memory:", &default_registry())
+        .await
+        .unwrap()
+        .with_actor("test")
+}
+
+async fn init_with_first_year(ctx: &AccountingContext, year: i32) {
+    let input = InitCompany {
+        name: "Test AB".into(),
+        org_number: OrgNumber::from_str("556016-0680").unwrap(),
+        vat_period: Some(VatPeriod::Quarterly),
+        default_series: SeriesCode::new("A").unwrap(),
+        first_year_start: NaiveDate::from_ymd_opt(year, 1, 1).unwrap(),
+        first_year_end: NaiveDate::from_ymd_opt(year, 12, 31).unwrap(),
+    };
+    ctx.initialize(input).await.unwrap();
+}
+
+async fn app() -> App {
+    let ctx = open().await;
+    init_with_first_year(&ctx, ctx.today().year()).await;
+    App::new(Arc::new(ctx)).await
+}
+
+async fn press(app: &mut App, code: KeyCode) {
+    app.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
+        .await;
+}
+
+async fn type_text(app: &mut App, text: &str) {
+    for c in text.chars() {
+        press(app, KeyCode::Char(c)).await;
+    }
+}
+
+async fn ctrl_s(app: &mut App) {
+    app.handle_key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL))
+        .await;
+}
+
+async fn fill_line(app: &mut App, account: &str, credit: bool, amount: &str) {
+    press(app, KeyCode::Char('i')).await;
+    type_text(app, account).await;
+    press(app, KeyCode::Enter).await;
+    if credit {
+        type_text(app, " ").await;
+    }
+    press(app, KeyCode::Tab).await;
+    type_text(app, amount).await;
+    press(app, KeyCode::Enter).await;
+}
+
+async fn key_draft(app: &mut App, description: &str, credit_amount: &str) {
+    press(app, KeyCode::Char('2')).await;
+    press(app, KeyCode::Char('n')).await;
+    press(app, KeyCode::Char('j')).await;
+    press(app, KeyCode::Char('i')).await;
+    type_text(app, description).await;
+    press(app, KeyCode::Enter).await;
+    fill_line(app, "1930", false, "1000").await;
+    fill_line(app, "2081", true, credit_amount).await;
+    ctrl_s(app).await;
+}
+
+fn account(n: u16) -> AccountNumber {
+    AccountNumber::new(n).unwrap()
 }
 
 #[tokio::test]
-async fn test_tui_storage_reloads_state() {
-    let dir = TempDir::new().unwrap();
-    let path = dir.path().join("tui_test.json");
+async fn test_new_app_on_uninitialized_store_shows_init_hint() {
+    let ctx = open().await;
+    let app = App::new(Arc::new(ctx)).await;
+    assert!(app.accounts().is_empty());
+    assert!(app.status_message().unwrap().contains("accounting init"));
+}
 
-    // First open to seed
-    {
-        let storage = open_store(&path).await.unwrap();
-        let svc = AccountingService::new(storage);
-        let _ = svc.list_active_accounts().await.unwrap();
-    }
+#[tokio::test]
+async fn test_accounts_tab_lists_seeded_chart() {
+    let ctx = open().await;
+    init_with_first_year(&ctx, ctx.today().year()).await;
+    let expected = ctx
+        .list_accounts(AccountFilter::Active)
+        .await
+        .unwrap()
+        .len();
+    let app = App::new(Arc::new(ctx)).await;
+    assert!(expected > 0);
+    assert_eq!(app.accounts().len(), expected);
+}
 
-    // Second open should reload the same state
-    let storage2 = open_store(&path).await.unwrap();
-    let svc2 = AccountingService::new(storage2);
-    let accounts = svc2.list_active_accounts().await.unwrap();
-    assert!(!accounts.is_empty());
+#[tokio::test]
+async fn test_ctrl_s_saves_draft_without_posting() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    assert_eq!(app.drafts().len(), 1);
+    assert!(app.posted().is_empty());
+    assert!(!app.is_editing());
+    assert_eq!(app.status_message(), Some("Draft saved"));
+}
+
+#[tokio::test]
+async fn test_ctrl_s_saves_unbalanced_draft() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "900").await;
+    assert_eq!(app.drafts().len(), 1);
+}
+
+#[tokio::test]
+async fn test_shift_p_posts_selected_draft_and_refreshes_balances() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    assert_eq!(app.balance_of(account(1930)), Amount::ZERO);
+    press(&mut app, KeyCode::Char('P')).await;
+    assert_eq!(app.posted().len(), 1);
+    assert!(app.drafts().is_empty());
+    assert_eq!(app.balance_of(account(1930)), Amount::from_ore(100_000));
+}
+
+#[tokio::test]
+async fn test_failed_post_shows_error_in_status_line_and_keeps_draft() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "900").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    let message = app.status_message().expect("a status message");
+    assert!(message.contains("does not balance"), "got {message}");
+    assert_eq!(app.drafts().len(), 1);
+    assert!(app.posted().is_empty());
+}
+
+#[tokio::test]
+async fn test_lowercase_p_does_not_post() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('p')).await;
+    assert!(app.posted().is_empty());
+    assert_eq!(app.drafts().len(), 1);
+}
+
+#[tokio::test]
+async fn test_p_on_posted_row_reports_only_drafts_can_be_posted() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    press(&mut app, KeyCode::Char('P')).await;
+    assert_eq!(app.status_message(), Some("only drafts can be posted"));
+}
+
+#[tokio::test]
+async fn test_enter_on_draft_resumes_form_and_ctrl_s_updates_it() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Enter).await;
+    assert!(app.is_editing());
+    press(&mut app, KeyCode::Char('j')).await;
+    press(&mut app, KeyCode::Char('i')).await;
+    type_text(&mut app, "X").await;
+    ctrl_s(&mut app).await;
+    assert_eq!(app.drafts().len(), 1);
+    assert_eq!(app.drafts()[0].description, "TestX");
+    assert_eq!(app.drafts()[0].lines.len(), 2);
+}
+
+#[tokio::test]
+async fn test_reports_tab_without_current_fiscal_year_shows_status_error() {
+    let ctx = open().await;
+    init_with_first_year(&ctx, 2020).await;
+    let mut app = App::new(Arc::new(ctx)).await;
+    press(&mut app, KeyCode::Char('3')).await;
+    assert!(app
+        .status_message()
+        .unwrap()
+        .contains("no fiscal year contains"));
+}
+
+#[tokio::test]
+async fn test_render_shows_error_status_in_footer() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "900").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+    terminal.draw(|f| app.render(f)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let footer: String = (27..30)
+        .flat_map(|y| (0..100).map(move |x| (x, y)))
+        .map(|(x, y)| buffer[(x, y)].symbol().to_string())
+        .collect();
+    assert!(footer.contains("does not balance"), "footer was {footer}");
+}
+
+#[tokio::test]
+async fn test_q_quits_outside_form_but_types_inside_form() {
+    let mut app = app().await;
+    press(&mut app, KeyCode::Char('2')).await;
+    press(&mut app, KeyCode::Char('n')).await;
+    press(&mut app, KeyCode::Char('j')).await;
+    press(&mut app, KeyCode::Char('i')).await;
+    type_text(&mut app, "q").await;
+    assert!(!app.should_quit());
+    ctrl_s(&mut app).await;
+    assert_eq!(app.drafts()[0].description, "q");
+    press(&mut app, KeyCode::Char('1')).await;
+    press(&mut app, KeyCode::Char('q')).await;
+    assert!(app.should_quit());
 }

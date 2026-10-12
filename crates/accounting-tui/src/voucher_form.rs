@@ -1,5 +1,7 @@
-use accounting_core::Decimal;
-use accounting_domain::Account;
+use accounting_domain::chart::Account;
+use accounting_domain::{AccountNumber, Amount, VatCode, VoucherId};
+use chrono::NaiveDate;
+use std::str::FromStr;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Side {
@@ -28,6 +30,8 @@ pub struct FormLine {
     pub side: Side,
     pub amount: String,
     pub resolved_name: Option<String>,
+    pub description: Option<String>,
+    pub vat_code: Option<VatCode>,
 }
 
 impl FormLine {
@@ -37,14 +41,13 @@ impl FormLine {
             side: Side::Debit,
             amount: String::new(),
             resolved_name: None,
+            description: None,
+            vat_code: None,
         }
     }
 
     pub fn amount_valid(&self) -> bool {
-        self.amount
-            .parse::<Decimal>()
-            .map(|d| d > Decimal::ZERO)
-            .unwrap_or(false)
+        Amount::from_str(&self.amount).is_ok_and(|a| a > Amount::ZERO)
     }
 }
 
@@ -59,7 +62,6 @@ pub enum LineField {
 pub enum FormFocus {
     Date,
     Description,
-    CreatedBy,
     Line(usize, LineField),
 }
 
@@ -70,54 +72,53 @@ pub enum FormMode {
 }
 
 #[derive(Clone)]
-pub struct JournalCreateForm {
+pub struct VoucherForm {
+    pub draft_id: Option<VoucherId>,
     pub date: String,
     pub description: String,
-    pub created_by: String,
     pub lines: Vec<FormLine>,
     pub focused: FormFocus,
     pub mode: FormMode,
-    pub error: Option<String>,
-    pub suggestions: Vec<(u32, String)>,
+    pub underlag: Vec<String>,
+    pub suggestions: Vec<(AccountNumber, String)>,
     pub suggestion_cursor: usize,
 }
 
-impl JournalCreateForm {
-    pub fn new() -> Self {
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+impl VoucherForm {
+    pub fn new(today: NaiveDate) -> Self {
         Self {
-            date: today,
+            draft_id: None,
+            date: today.format("%Y-%m-%d").to_string(),
             description: String::new(),
-            created_by: String::new(),
             lines: vec![FormLine::new(), FormLine::new()],
             focused: FormFocus::Date,
             mode: FormMode::Normal,
-            error: None,
+            underlag: Vec::new(),
             suggestions: Vec::new(),
             suggestion_cursor: 0,
         }
     }
 
-    pub fn debit_total(&self) -> Decimal {
-        self.lines
-            .iter()
-            .filter(|l| l.side == Side::Debit)
-            .filter_map(|l| l.amount.parse::<Decimal>().ok())
-            .sum()
+    pub fn debit_total(&self) -> Amount {
+        self.total(&Side::Debit)
     }
 
-    pub fn credit_total(&self) -> Decimal {
+    pub fn credit_total(&self) -> Amount {
+        self.total(&Side::Credit)
+    }
+
+    fn total(&self, side: &Side) -> Amount {
         self.lines
             .iter()
-            .filter(|l| l.side == Side::Credit)
-            .filter_map(|l| l.amount.parse::<Decimal>().ok())
+            .filter(|l| &l.side == side)
+            .filter_map(|l| Amount::from_str(&l.amount).ok())
             .sum()
     }
 
     pub fn is_balanced(&self) -> bool {
         let d = self.debit_total();
         let c = self.credit_total();
-        d == c && d > Decimal::ZERO
+        d == c && d > Amount::ZERO
     }
 
     pub fn has_suggestions(&self) -> bool {
@@ -140,11 +141,10 @@ impl JournalCreateForm {
         self.suggestions = accounts
             .iter()
             .filter(|a| {
-                a.account_number.to_string().starts_with(&query)
-                    || a.account_name.to_lowercase().contains(&q)
+                a.number.to_string().starts_with(&query) || a.name.to_lowercase().contains(&q)
             })
             .take(8)
-            .map(|a| (a.account_number, a.account_name.clone()))
+            .map(|a| (a.number, a.name.clone()))
             .collect();
         if self.suggestion_cursor >= self.suggestions.len() {
             self.suggestion_cursor = 0;
@@ -169,11 +169,11 @@ impl JournalCreateForm {
 
     pub fn resolve_names(&mut self, accounts: &[Account]) {
         for line in &mut self.lines {
-            if let Ok(num) = line.account.parse::<u32>() {
+            if let Ok(num) = AccountNumber::from_str(&line.account) {
                 line.resolved_name = accounts
                     .iter()
-                    .find(|a| a.account_number == num)
-                    .map(|a| a.account_name.clone());
+                    .find(|a| a.number == num)
+                    .map(|a| a.name.clone());
             } else {
                 line.resolved_name = None;
             }
@@ -188,7 +188,6 @@ impl JournalCreateForm {
                 }
             }
             FormFocus::Description => self.description.push(c),
-            FormFocus::CreatedBy => self.created_by.push(c),
             FormFocus::Line(i, LineField::Account) => {
                 if c.is_ascii_digit() {
                     self.lines[*i].account.push(c);
@@ -203,7 +202,6 @@ impl JournalCreateForm {
                 self.lines[*i].side = self.lines[*i].side.toggle();
             }
         }
-        self.error = None;
     }
 
     pub fn backspace(&mut self) {
@@ -213,9 +211,6 @@ impl JournalCreateForm {
             }
             FormFocus::Description => {
                 self.description.pop();
-            }
-            FormFocus::CreatedBy => {
-                self.created_by.pop();
             }
             FormFocus::Line(i, LineField::Account) => {
                 self.lines[*i].account.pop();
@@ -230,8 +225,7 @@ impl JournalCreateForm {
     pub fn focus_next(&mut self) {
         self.focused = match &self.focused.clone() {
             FormFocus::Date => FormFocus::Description,
-            FormFocus::Description => FormFocus::CreatedBy,
-            FormFocus::CreatedBy => FormFocus::Line(0, LineField::Account),
+            FormFocus::Description => FormFocus::Line(0, LineField::Account),
             FormFocus::Line(i, LineField::Account) => FormFocus::Line(*i, LineField::Side),
             FormFocus::Line(i, LineField::Side) => FormFocus::Line(*i, LineField::Amount),
             FormFocus::Line(i, LineField::Amount) => {
@@ -251,8 +245,7 @@ impl JournalCreateForm {
                 FormFocus::Line(self.lines.len().saturating_sub(1), LineField::Amount)
             }
             FormFocus::Description => FormFocus::Date,
-            FormFocus::CreatedBy => FormFocus::Description,
-            FormFocus::Line(0, LineField::Account) => FormFocus::CreatedBy,
+            FormFocus::Line(0, LineField::Account) => FormFocus::Description,
             FormFocus::Line(i, LineField::Account) => FormFocus::Line(*i - 1, LineField::Amount),
             FormFocus::Line(i, LineField::Side) => FormFocus::Line(*i, LineField::Account),
             FormFocus::Line(i, LineField::Amount) => FormFocus::Line(*i, LineField::Side),

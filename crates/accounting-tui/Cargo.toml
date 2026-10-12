@@ -14,7 +14,9 @@ name = "accounting-tui"
 path = "src/main.rs"
 
 [features]
-default = ["json"]
+default = ["sqlite", "memory"]
+sqlite = ["accounting-service/sqlite"]
+memory = ["accounting-service/memory"]
 json = ["accounting-service/json"]
 
 [dependencies]
@@ -36,5 +38,3 @@ chrono.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
-[dev-dependencies]
-tempfile.workspace = true
