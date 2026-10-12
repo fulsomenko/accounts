@@ -1,7 +1,9 @@
 use crate::cmd::account::AccountCommands;
+use crate::cmd::audit::AuditCommands;
 use crate::cmd::bokslut::BokslutCommands;
 use crate::cmd::fiscal_year::FiscalYearCommands;
 use crate::cmd::report::ReportCommands;
+use crate::cmd::settings::SettingsCommands;
 use crate::cmd::voucher::VoucherCommands;
 use crate::parse::{parse_adjustment, parse_date};
 use crate::year_arg::YearArg;
@@ -90,6 +92,16 @@ pub enum Commands {
     K2 {
         #[command(subcommand)]
         cmd: K2Commands,
+    },
+    /// Company settings (name, org number, VAT period, default series)
+    Settings {
+        #[command(subcommand)]
+        cmd: SettingsCommands,
+    },
+    /// Behandlingshistorik (append-only audit events)
+    Audit {
+        #[command(subcommand)]
+        cmd: AuditCommands,
     },
 }
 

@@ -1,4 +1,5 @@
 pub mod account;
+pub mod audit;
 pub mod bokslut;
 pub mod fiscal_year;
 pub mod init;
@@ -6,6 +7,7 @@ pub mod ink2;
 pub mod k2;
 pub mod moms;
 pub mod report;
+pub mod settings;
 pub mod sie;
 pub mod vat;
 pub mod voucher;

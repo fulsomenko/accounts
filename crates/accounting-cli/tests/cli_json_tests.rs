@@ -63,6 +63,21 @@ fn k2_args(f: &Fixture) -> Vec<String> {
 fn json_cases() -> Vec<JsonCase> {
     vec![
         JsonCase {
+            path: &["settings", "show"],
+            setup: Setup::Seeded,
+            args: |_| v(&["settings", "show"]),
+        },
+        JsonCase {
+            path: &["settings", "set"],
+            setup: Setup::Seeded,
+            args: |_| v(&["settings", "set", "--name", "Nytt AB"]),
+        },
+        JsonCase {
+            path: &["audit", "list"],
+            setup: Setup::Seeded,
+            args: |_| v(&["audit", "list"]),
+        },
+        JsonCase {
             path: &["init"],
             setup: Setup::Empty,
             args: |_| {

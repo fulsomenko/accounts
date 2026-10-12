@@ -3,6 +3,7 @@ mod cmd;
 mod commands;
 mod error;
 mod output;
+mod output_admin;
 mod output_dto;
 mod output_ledgers;
 mod output_moms;

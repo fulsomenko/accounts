@@ -62,5 +62,7 @@ async fn dispatch(cmd: Commands, ctx: &AccountingContext, fmt: OutputFormat) -> 
         Commands::Sie { cmd } => cmd::sie::handle(cmd, ctx, fmt).await,
         Commands::Ink2 { cmd } => cmd::ink2::handle(cmd, ctx, fmt).await,
         Commands::K2 { cmd } => cmd::k2::handle(cmd, ctx, fmt).await,
+        Commands::Settings { cmd } => cmd::settings::handle(cmd, ctx, fmt).await,
+        Commands::Audit { cmd } => cmd::audit::handle(cmd, ctx, fmt).await,
     }
 }
