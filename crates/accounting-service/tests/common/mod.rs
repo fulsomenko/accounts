@@ -81,3 +81,5 @@ pub fn rename(name: &str) -> SettingsUpdate {
 }
 
 pub mod worked_example;
+
+pub mod close_year;

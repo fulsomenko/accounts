@@ -1,3 +1,4 @@
+use crate::context::YearClose;
 use crate::inputs::{
     AccountFilter, AnyVoucher, AuditFilter, InitCompany, NewAccount, NewDraft, PostedFilter,
     SettingsUpdate,
@@ -13,7 +14,7 @@ use accounting_domain::reports::{
 };
 use accounting_domain::settings::CompanySettings;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher};
-use accounting_domain::{AccountNumber, FiscalYearId, SeriesCode, VoucherId};
+use accounting_domain::{AccountNumber, Amount, FiscalYearId, SeriesCode, VoucherId};
 use async_trait::async_trait;
 use chrono::NaiveDate;
 
@@ -51,6 +52,12 @@ pub trait AccountingOperations: Send + Sync {
         end: NaiveDate,
     ) -> AccountingResult<(FiscalYear, Invalidation)>;
     async fn fiscal_year_containing(&self, date: NaiveDate) -> AccountingResult<FiscalYear>;
+    /// Posts the closing vouchers, marks the year Closed and audits it in one backend call.
+    async fn close_year(
+        &self,
+        year: FiscalYearId,
+        tax: Option<Amount>,
+    ) -> AccountingResult<(YearClose, Invalidation)>;
 
     async fn list_drafts(&self) -> AccountingResult<Vec<DraftVoucher>>;
     async fn get_draft(&self, id: VoucherId) -> AccountingResult<DraftVoucher>;

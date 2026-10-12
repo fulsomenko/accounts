@@ -1,4 +1,6 @@
 use crate::cmd::account::AccountCommands;
+use crate::cmd::bokslut::BokslutCommands;
+use crate::cmd::fiscal_year::FiscalYearCommands;
 use crate::cmd::report::ReportCommands;
 use crate::cmd::voucher::VoucherCommands;
 use accounting_domain::settings::VatPeriod;
@@ -40,6 +42,16 @@ pub enum Commands {
     Voucher {
         #[command(subcommand)]
         cmd: VoucherCommands,
+    },
+    /// Manage fiscal years (räkenskapsår)
+    FiscalYear {
+        #[command(subcommand)]
+        cmd: FiscalYearCommands,
+    },
+    /// Year-end closing (bokslut)
+    Bokslut {
+        #[command(subcommand)]
+        cmd: BokslutCommands,
     },
     /// Reports over posted vouchers
     Report {

@@ -143,7 +143,7 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `sie export` (not available until the SIE rewrite). The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie export` (not available until the SIE rewrite). The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
 Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
 

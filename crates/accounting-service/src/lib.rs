@@ -11,7 +11,7 @@ pub mod system;
 pub mod vat;
 
 pub use accounting::AccountingService;
-pub use context::AccountingContext;
+pub use context::{AccountingContext, YearClose};
 pub use expense::ExpenseService;
 pub use income::IncomeService;
 pub use inputs::{

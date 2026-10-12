@@ -42,6 +42,8 @@ async fn dispatch(cmd: Commands, ctx: &AccountingContext) -> Result<()> {
         Commands::Init(args) => cmd::init::handle(args, ctx).await,
         Commands::Account { cmd } => cmd::account::handle(cmd, ctx).await,
         Commands::Voucher { cmd } => cmd::voucher::handle(cmd, ctx).await,
+        Commands::FiscalYear { cmd } => cmd::fiscal_year::handle(cmd, ctx).await,
+        Commands::Bokslut { cmd } => cmd::bokslut::handle(cmd, ctx).await,
         Commands::Report { cmd } => cmd::report::handle(cmd, ctx).await,
         Commands::Vat { cmd } => handle_vat(cmd, ctx).await,
         Commands::Sie { cmd } => cmd::sie::handle(cmd, ctx).await,

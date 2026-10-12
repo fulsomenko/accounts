@@ -23,9 +23,10 @@ use accounting_domain::reports::{
 };
 use accounting_domain::settings::CompanySettings;
 use accounting_domain::voucher::{DraftVoucher, PostedVoucher};
-use accounting_domain::{AccountNumber, Clock, FiscalYearId, IdGen, SeriesCode, VoucherId};
+use accounting_domain::{AccountNumber, Amount, Clock, FiscalYearId, IdGen, SeriesCode, VoucherId};
 use async_trait::async_trait;
 use chrono::NaiveDate;
+pub use fiscal_years::YearClose;
 use std::sync::Arc;
 
 /// Operations over an `AccountingBackend` with an injected clock and id generator.
@@ -183,6 +184,13 @@ impl AccountingOperations for AccountingContext {
     }
     async fn fiscal_year_containing(&self, date: NaiveDate) -> AccountingResult<FiscalYear> {
         self.fiscal_year_containing_impl(date).await
+    }
+    async fn close_year(
+        &self,
+        year: FiscalYearId,
+        tax: Option<Amount>,
+    ) -> AccountingResult<(YearClose, Invalidation)> {
+        self.close_year_impl(year, tax).await
     }
     async fn list_drafts(&self) -> AccountingResult<Vec<DraftVoucher>> {
         Ok(self.backend.list_drafts().await?)
