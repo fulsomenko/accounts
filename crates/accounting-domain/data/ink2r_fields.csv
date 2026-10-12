@@ -1,0 +1,88 @@
+# edition;2026P4;INK2R_SKV2002-34-01-26-04
+field_code;label;sign;datatype;sru_codes_or_rule
+7011;Räkenskapsårets början;;Datum_D;rule:year_start
+7012;Räkenskapsårets slut;;Datum_D;rule:year_end
+7201;2.1 Immateriella anläggningstillgångar Koncessioner, patent, licenser, varumä...;*;Numeriskt_A;sru
+7202;2.2 Pågående förbättringar och förskott avseende immateriella anläggningstill...;*;Numeriskt_A;sru
+7214;2.3 Materiella anläggningstillgångar Byggnader och mark;*;Numeriskt_A;sru
+7215;2.4 Materiella anläggningstillgångar Maskiner, inventarier och övriga materie...;*;Numeriskt_A;sru
+7216;2.5 Materiella anläggningstillgångar Förbättringsutgifter på annans fastighet;*;Numeriskt_A;sru
+7217;2.6 Materiella anläggningstillgångar Pågående nyanläggningar och förskott avs...;*;Numeriskt_A;sru
+7230;2.7 Finansiella anläggningstillgångar Andelar i koncernföretag;*;Numeriskt_A;sru
+7231;2.8 Finansiella anläggningstillgångar Andelar i intresseföretag och gemensamt...;*;Numeriskt_A;sru
+7233;2.9 Ägarintressen i övriga företag och andra långfristiga värdepappersinnehav;*;Numeriskt_A;sru
+7232;2.10 Finansiella anläggningstillgångar Fordringar hos koncern-, intresse- och...;*;Numeriskt_A;sru
+7234;2.11 Finansiella anläggningstillgångar Lån till delägare eller närstående;*;Numeriskt_A;sru
+7235;2.12 Fordringar hos övriga företag som det finns ett ägarintresse i och andra...;*;Numeriskt_A;sru
+7241;2.13 Varulager m.m. Råvaror och förnödenheter;*;Numeriskt_A;sru
+7242;2.14 Varulager Varor under tillverkning;*;Numeriskt_A;sru
+7243;2.15 Varulager Färdiga varor och handelsvaror;*;Numeriskt_A;sru
+7244;2.16 Varulager Övriga lagertillgångar;*;Numeriskt_A;sru
+7245;2.17 Varulager Pågående arbeten för annans räkning;*;Numeriskt_A;sru
+7246;2.18 Varulager Förskott till leverantörer;*;Numeriskt_A;sru
+7251;2.19 Kortfristiga fordringar Kundfordringar;*;Numeriskt_A;sru
+7252;2.20 Kortfristiga fordringar Fordringar hos koncern-, intresse- och gemensamt...;*;Numeriskt_A;sru
+7261;2.21 Fordringar hos övriga företag som det finns ett ägarintresse i och övrig...;*;Numeriskt_A;sru
+7262;2.22 Kortfristiga fordringar Upparbetad men ej fakturerad intäkt;*;Numeriskt_A;sru
+7263;2.23 Kortfristiga fordringar Förutbetalda kostnader och upplupna intäkter;*;Numeriskt_A;sru
+7270;2.24 Kortfristiga placeringar Andelar i koncernföretag;*;Numeriskt_A;sru
+7271;2.25 Kortfristiga placeringar Övriga kortfristiga placeringar;*;Numeriskt_A;sru
+7281;2.26 Kassa och bank Kassa, bank och redovisningsmedel;*;Numeriskt_A;sru
+7301;2.27 Eget kapital Bundet eget kapital;*;Numeriskt_A;sru
+7302;2.28 Eget kapital Fritt eget kapital;*;Numeriskt_A;sru
+7321;2.29 Obeskattade reserver Periodiseringsfonder;*;Numeriskt_A;sru
+7322;2.30 Obeskattade reserver Ackumulerade överavskrivningar;*;Numeriskt_A;sru
+7323;2.31 Obeskattade reserver Övriga obeskattade reserver;*;Numeriskt_A;sru
+7331;2.32 Avsättningar Avsättningar för pensioner och liknande förpliktelser enlig...;*;Numeriskt_A;sru
+7332;2.33 Avsättningar Övriga avsättningar för pensioner och liknande förpliktelser;*;Numeriskt_A;sru
+7333;2.34 Avsättningar Övriga avsättningar;*;Numeriskt_A;sru
+7350;2.35 Långfristiga skulder Obligationslån;*;Numeriskt_A;sru
+7351;2.36 Långfristiga skulder Kontokredit;*;Numeriskt_A;sru
+7352;2.37 Långfristiga skulder Övriga skulder till kreditinstitut;*;Numeriskt_A;sru
+7353;2.38 Långfristiga skulder Skulder till koncern-, intresse- och gemensamt styr...;*;Numeriskt_A;sru
+7354;2.39 Skulder till övriga företag som det finns ett ägarintresse i och övriga ...;*;Numeriskt_A;sru
+7360;2.40 Kortfristiga skulder Kontokredit;*;Numeriskt_A;sru
+7361;2.41 Kortfristiga skulder Övriga skulder till kreditinstitut;*;Numeriskt_A;sru
+7362;2.42 Kortfristiga skulder Förskott från kunder;*;Numeriskt_A;sru
+7363;2.43 Kortfristiga skulder Pågående arbeten för annans räkning;*;Numeriskt_A;sru
+7364;2.44 Kortfristiga skulder Fakturerad men ej upparbetad intäkt;*;Numeriskt_A;sru
+7365;2.45 Kortfristiga skulder Leverantörsskulder;*;Numeriskt_A;sru
+7366;2.46 Kortfristiga skulder Växelskulder;*;Numeriskt_A;sru
+7367;2.47 Kortfristiga skulder Skulder till koncern-, intresse- och gemensamt styr...;*;Numeriskt_A;sru
+7369;2.48 Skulder till övriga företag som det finns ett ägarintresse i och övriga ...;*;Numeriskt_A;sru
+7368;2.49 Kortfristiga skulder Skattesskulder;*;Numeriskt_A;sru
+7370;2.50 Kortfristiga skulder Upplupna kostnader och förutbetalda intäkter;*;Numeriskt_A;sru
+7410;3.1 Nettoomsättning;+;Numeriskt_A;sru
+7411;3.2 Förändring av lager av produkter i arbete, färdiga varor och pågående arb...;+;Numeriskt_A;net:7411+7510
+7510;3.2 Förändring av lager av produkter i arbete, färdiga varor och pågående arb...;-;Numeriskt_A;net:7411+7510
+7412;3.3 Aktiverat arbete för egen räkning;+;Numeriskt_A;sru
+7413;3.4 Övriga rörelseintäkter;+;Numeriskt_A;sru
+7511;3.5 Råvaror och förnödenheter;-;Numeriskt_A;sru
+7512;3.6 Handelsvaror;-;Numeriskt_A;sru
+7513;3.7 Övriga externa kostnader;-;Numeriskt_A;sru
+7514;3.8 Personalkostnader;-;Numeriskt_A;sru
+7515;3.9 Av- och nedskrivningar av materiella och immateriella anläggningstillgångar;-;Numeriskt_A;sru
+7516;3.10 Nedskrivningar av omsättningstillgångar utöver normala nedskrivningar;-;Numeriskt_A;sru
+7517;3.11 Övriga rörelsekostnader;-;Numeriskt_A;sru
+7414;3.12 Resultat från andelar i koncernföretag +;+;Numeriskt_A;net:7414+7518
+7518;3.12 Resultat från andelar i koncernföretag -;-;Numeriskt_A;net:7414+7518
+7415;3.13 Resultat från andelar i intresseföretag och gemensamt styrda företag +;+;Numeriskt_A;net:7415+7519
+7519;3.13 Resultat från andelar i intresseföretag och gemensamt styrda företag -;-;Numeriskt_A;net:7415+7519
+7423;3.14 Resultat från övriga företag som det finns ett ägarintresse i +;+;Numeriskt_A;net:7423+7530
+7530;3.14 Resultat från övriga företag som det finns ett ägarintresse i -;-;Numeriskt_A;net:7423+7530
+7416;3.15 Resultat från övriga finansiella anläggningstillgångar +;+;Numeriskt_A;net:7416+7520
+7520;3.15 Resultat från övriga finansiella anläggningstillgångar -;-;Numeriskt_A;net:7416+7520
+7417;3.16 Övriga ränteintäkter och liknande resultatposter;+;Numeriskt_A;sru
+7521;3.17 Nedskrivning av finansiella anläggningstillgångar och kortfristiga place...;-;Numeriskt_A;sru
+7522;3.18 Räntekostnader och liknande resultatposter;-;Numeriskt_A;sru
+7524;3.19 Lämnade koncernbidrag;-;Numeriskt_A;sru
+7419;3.20 Mottagna koncernbidrag;+;Numeriskt_A;sru
+7420;3.21 Återföring av periodiseringsfond;+;Numeriskt_B;sru
+7525;3.22 Avsättning till periodiseringsfond;-;Numeriskt_B;sru
+7421;3.23 Förändring av överavskrivningar +;+;Numeriskt_A;net:7421+7526
+7526;3.23 Förändring av överavskrivningar -;-;Numeriskt_A;net:7421+7526
+7422;3.24 Övriga bokslutsdispositioner +;+;Numeriskt_A;net:7422+7527
+7527;3.24 Övriga bokslutsdispositioner -;-;Numeriskt_A;net:7422+7527
+7528;3.25 Skatt på årets resultat;-;Numeriskt_A;sru
+7450;3.26 Årets resultat, vinst (flyttas till p. 4.1);+;Numeriskt_B;rule:arets_resultat_vinst
+7550;3.27 Årets resultat, förlust (flyttas till p. 4.2);-;Numeriskt_B;rule:arets_resultat_forlust

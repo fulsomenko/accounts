@@ -24,6 +24,7 @@ pub mod services;
 pub mod settings;
 pub mod sie;
 pub mod sie4;
+pub mod sru;
 #[cfg(test)]
 mod test_fixtures;
 pub mod vat;

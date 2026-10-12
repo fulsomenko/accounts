@@ -1,5 +1,6 @@
 mod accounts;
 mod company;
+mod exports;
 mod fiscal_years;
 mod moms;
 mod queries;
@@ -27,6 +28,7 @@ use accounting_domain::voucher::{DraftVoucher, PostedVoucher};
 use accounting_domain::{AccountNumber, Amount, Clock, FiscalYearId, IdGen, SeriesCode, VoucherId};
 use async_trait::async_trait;
 use chrono::NaiveDate;
+pub use exports::{Ink2Request, SruFiles};
 pub use fiscal_years::YearClose;
 pub use sie::ImportSummary;
 use std::sync::Arc;
@@ -281,5 +283,12 @@ impl AccountingOperations for AccountingContext {
     }
     async fn import_sie4(&self, bytes: &[u8]) -> AccountingResult<(ImportSummary, Invalidation)> {
         self.import_sie4_impl(bytes).await
+    }
+    async fn export_ink2(
+        &self,
+        year: FiscalYearId,
+        req: Ink2Request,
+    ) -> AccountingResult<SruFiles> {
+        self.export_ink2_impl(year, req).await
     }
 }

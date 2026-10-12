@@ -1,4 +1,4 @@
-use crate::context::{ImportSummary, YearClose};
+use crate::context::{ImportSummary, Ink2Request, SruFiles, YearClose};
 use crate::inputs::{
     AccountFilter, AnyVoucher, AuditFilter, InitCompany, NewAccount, NewDraft, PostedFilter,
     SettingsUpdate,
@@ -113,4 +113,8 @@ pub trait AccountingOperations: Send + Sync {
     /// Parses SIE 4 bytes and imports them. Numbered vouchers keep series and number;
     /// unnumbered ones (type 4I) become drafts.
     async fn import_sie4(&self, bytes: &[u8]) -> AccountingResult<(ImportSummary, Invalidation)>;
+
+    /// INFO.SRU and BLANKETTER.SRU (INK2, INK2R, INK2S) for a closed fiscal year.
+    async fn export_ink2(&self, year: FiscalYearId, req: Ink2Request)
+        -> AccountingResult<SruFiles>;
 }

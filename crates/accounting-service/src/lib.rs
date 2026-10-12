@@ -12,7 +12,7 @@ pub mod system;
 pub mod vat;
 
 pub use accounting::AccountingService;
-pub use context::{AccountingContext, ImportSummary, YearClose};
+pub use context::{AccountingContext, ImportSummary, Ink2Request, SruFiles, YearClose};
 pub use expense::ExpenseService;
 pub use income::IncomeService;
 pub use inputs::{

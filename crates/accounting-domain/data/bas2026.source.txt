@@ -8,3 +8,13 @@ account_count: 1282
 duplicates_resolved: 2087 appears as "Bunden överkursfond" and "Insatsemission"; "Bunden överkursfond" kept (aktiebolag); 2120 and 2130 repeat with identical names
 terms: bas.se/kontoplaner states the kontoplan (kontonamn och kontonummer) can be downloaded there and states no licence text for the free xlsx; the Allmänna villkor 2026-04-14 (https://www.bas.se/wp-content/uploads/2026/04/Allmanna-Villkor-2026.pdf, sha256 89dced985db021a20a0b73d127e9540703df73dadc5b53104f619410a10ca5a6) govern only the paid machine-readable JSON
 command: python3 convert_bas.py BAS_kontoplan_2026_v2.xlsx > bas2026.csv
+ink2_ranges_file: bas2026_ink2.csv (columns sru;first;last;excluded; inclusive account ranges, no overlaps)
+ink2_ranges_source: INK2_P1-231002_241119.xlsx, sheet 1, column "Konton i BAS 2023" (sha256 87f6be573b2e3709c659e3b63c68497a289f6189f26b0ec46460f0aebb28c79b, retrieved 2026-10-12)
+ink2_ranges_decisions:
+  - 40xx-47xx are listed under both 7511 (Råvaror och förnödenheter) and 7512 (Handelsvaror); mapped to 7511 together with 4910-4929, and 496x/498x to 7512. A company that trades goods remaps 4000-4799 to 7512.
+  - BAS 2026 defines 4800-4899 (Råvaror och förnödenheter), absent from the BAS 2023 ranges; mapped to 7511.
+  - Net-pair lines (7411/7510, 7414/7518, 7415/7519, 7423/7530, 7416/7520, 7421/7526, 7422/7527) map their accounts to the plus code; the aggregation nets both codes and writes the plus or the minus code by sign.
+  - 8810 and 8811 map to 7525 and 8819 to 7420 (gross lines 3.22 and 3.21), so a credit balance on 8810 stays an error on 7525 instead of switching line.
+  - 884x maps to 7527 and 886x-889x to 7422, netted as one pair; the workbook nets 884x only on the minus side.
+  - 8990-8999 (class Result, year booking) is excluded as closing: årets resultat is computed from 3000-8989.
+  - 2000-2079 (enskild firma, förening, expansionsfond) is excluded as not_ab: a non-zero balance there is refused.

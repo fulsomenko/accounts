@@ -55,7 +55,7 @@ No upward dependencies. No circular imports.
 | `accounting-backend-sqlite` | SQLite `AccountingBackend` (`SqliteBackend`, `SqliteBackendFactory`): relational schema, ordered migrations recorded in `schema_migrations`, atomic posting in `BEGIN IMMEDIATE` transactions, immutability enforced by triggers |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
-| `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie subcommands |
+| `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie/ink2 subcommands |
 | `accounting-tui` | `accounting-tui` binary — live Ratatui dashboard |
 | `accounting-mcp` | `accounting-mcp` binary — MCP server with tool handlers |
 
@@ -143,11 +143,13 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`, `ink2 export --year YYYY -o DIR --postnr NNNNN --postort ORT [--adress A] [--uppdragstagare ja|nej] [--revision ja|nej] [--adjust FIELD=AMOUNT]`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
 Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
 
 `sie import FILE` stores numbered vouchers under their original series and number through `VoucherStore::import_posted` (atomic, gap-free per series and year), keeping regdatum and sign. SIE cannot carry three fields, so an imported voucher has no `storno_of`/`stornoed_by` link, no `underlag`, and no per-line `vat_code`.
+
+`ink2 export` writes `INFO.SRU` and `BLANKETTER.SRU` (ISO-8859-1, CRLF) for a closed year: INK2 page 1 draft, INK2R and INK2S aggregated from the balances through the account ranges in `accounting-domain/data/bas2026_ink2.csv` and the SKV field tables `ink2r_fields.csv`/`ink2s_fields.csv`. Tax adjustments are caller-supplied with `--adjust`; tax is not computed.
 
 ### `accounting-tui`
 Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidation` every mutation returns, and errors show in a footer status line.

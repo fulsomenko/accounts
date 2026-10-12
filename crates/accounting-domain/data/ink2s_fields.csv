@@ -1,0 +1,52 @@
+# edition;2026P4;INK2S_SKV2002-34-01-26-04
+field_code;label;sign;datatype;sru_codes_or_rule
+7011;Räkenskapsårets början;;Datum_D;rule:year_start
+7012;Räkenskapsårets slut;;Datum_D;rule:year_end
+7650;4.1 Årets resultat, vinst;+;Numeriskt_B;rule:arets_resultat_vinst
+7750;4.2 Årets resultat, förlust;-;Numeriskt_B;rule:arets_resultat_forlust
+7651;4.3a. Bokförda kostnader som inte ska dras av: a. Skatt på årets resultat;+;Numeriskt_A;rule:bokford_skatt
+7652;b. Bokförda kostnader som inte ska dras av: b. Nedskrivning av finansiella ti...;+;Numeriskt_A;input
+7653;c. Bokförda kostnader som inte ska dras av: c. Andra bokförda kostnader;+;Numeriskt_A;input
+7751;4.4a. Kostnader som ska dras av men som inte ingår i det redovisade resultate...;-;Numeriskt_A;input
+7764;b. Kostnader som ska dras av men som inte ingår i det redovisade resultatet: ...;-;Numeriskt_A;input
+7752;4.5a. Bokförda intäkter som inte ska tas upp: a. Ackordsvinster;-;Numeriskt_A;input
+7753;b. Bokförda intäkter som inte ska tas upp: b. Utdelning;-;Numeriskt_A;input
+7754;c. Bokförda intäkter som inte ska tas upp: c. Andra bokförda intäkter;-;Numeriskt_A;input
+7654;4.6a. Intäkter som ska tas upp men som inte ingår i det redovisade resultatet...;+;Numeriskt_B;input
+7668;b. Beräknad schablonintäkt på fondandelar ägda vid kalenderårets ingång;+;Numeriskt_A;input
+7655;c. Intäkter som ska tas upp men som inte ingår i det redovisade resultatet: c...;+;Numeriskt_A;input
+7673;d. Intäkter som ska tas upp men som inte ingår i det redovisade resultatet: d...;+;Numeriskt_A;input
+7665;e. Intäkter som ska tas upp men som inte ingår i det redovisade resultatet: e...;+;Numeriskt_A;input
+7755;4.7a. Avyttring av delägarrätter: a. Bokförd vinst;-;Numeriskt_B;input
+7656;b. Avyttring av delägarrätter: b. Bokförd förlust;+;Numeriskt_B;input
+7756;c. Avyttring av delägarrätter: c. Uppskov med kapitalvinst enligt blankett N4;-;Numeriskt_B;input
+7657;d. Avyttring av delägarrätter: d. Återfört uppskov med kapitalvinst enligt bl...;+;Numeriskt_B;input
+7658;e. Avyttring av delägarrätter: e. Kapitalvinst för beskattningsåret;+;Numeriskt_B;input
+7757;f. Avyttring av delägarrätter: f. Kapitalförlust som ska dras av;-;Numeriskt_B;input
+7758;4.8a. Andel i handelsbolag (inkl. avyttring): a. Bokförd intäkt/vinst;-;Numeriskt_B;input
+7659;b. Andel i handelsbolag (inkl. avyttring): b. Skattemässigt överskott enligt N3B;+;Numeriskt_B;input
+7660;c. Andel i handelsbolag (inkl. avyttring): c. Bokförd kostnad/förlust;+;Numeriskt_B;input
+7759;d. Andel i handelsbolag (inkl. avyttring): d. Skattemässigt underskott enligt...;-;Numeriskt_B;input
+7666;4.9 Skattemässig justering av bokfört resultat för avskrivningar på byggnader...;+;Numeriskt_B;input
+7765;4.9 Skattemässig justering av bokfört resultat för avskrivningar på byggnader...;-;Numeriskt_B;input
+7661;4.10 Skattemässig justering av bokfört resultat vid avyttring av näringsfasti...;+;Numeriskt_B;input
+7760;4.10 Skattemässig korrigering av bokfört resultat vid avyttring av näringsfas...;-;Numeriskt_B;input
+7761;4.11 Skogs-/substansminskningsavdrag (specificeras på blankett N8);-;Numeriskt_B;input
+7662;4.12 Återföringar vid avyttring av fastighet t.ex. värdeminskningsavdrag, sko...;+;Numeriskt_A;input
+7663;4.13 Andra skattemässiga justeringar av resultatet: +;+;Numeriskt_B;input
+7762;4.13 Andra skattemässiga justeringar av resultatet: -;-;Numeriskt_B;input
+7763;4.14a. Underskott: a. Outnyttjat underskott från föregående år;-;Numeriskt_B;input
+7671;4.14b. Reduktion av outnyttjat underskott med hänsyn till beloppsspärr, ackor...;+;Numeriskt_A;input
+7672;4.14c. Reduktion av outnyttjat underskott med hänsyn till koncernbidragsspärr...;+;Numeriskt_A;input
+7670;4.15 Överskott (flyttas till p. 1.1 på sid. 1);+;Numeriskt_B;rule:overskott
+7770;4.16 Underskott (flyttas till p. 1.2 på sid. 1);-;Numeriskt_B;rule:underskott
+8020;4.17 Årets begärda och tidigare års medgivna värdeminskningsavdrag som finns ...;*;Numeriskt_A;input
+8021;4.18 Årets begärda och tidigare års medgivna värdeminskningsavdrag som finns ...;*;Numeriskt_A;input
+8023;4.19 Vid restvärdesavskrivning: återförda belopp för av- och nedskrivning, fö...;*;Numeriskt_B;input
+8026;4.20 Lån från aktieägare (fysisk person) vid räkenskapsårets utgång;*;Numeriskt_B;input
+8022;4.21 Pensionskostnader (som ingår i p. 3.8);*;Numeriskt_A;input
+8028;4.22 Koncernbidragsspärrat och fusionsspärrat underskott m.m. (frivillig uppg...;*;Numeriskt_B;input
+8040;Uppdragstagare (t.ex. redovisningskonsult) har biträtt vid upprättandet av år...;;Str_X;flag:uppdragstagare_ja
+8041;Uppdragstagare (t.ex. redovisningskonsult) har biträtt vid upprättandet av år...;;Str_X;flag:uppdragstagare_nej
+8044;Årsredovisningen har varit föremål för revision: Ja;;Str_X;flag:revision_ja
+8045;Årsredovisningen har varit föremål för revision: Nej;;Str_X;flag:revision_nej

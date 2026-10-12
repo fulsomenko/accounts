@@ -3,6 +3,7 @@ use crate::cmd::bokslut::BokslutCommands;
 use crate::cmd::fiscal_year::FiscalYearCommands;
 use crate::cmd::report::ReportCommands;
 use crate::cmd::voucher::VoucherCommands;
+use crate::year_arg::YearArg;
 use accounting_domain::settings::VatPeriod;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -72,6 +73,11 @@ pub enum Commands {
     Sie {
         #[command(subcommand)]
         cmd: SieCommands,
+    },
+    /// Inkomstdeklaration 2 export
+    Ink2 {
+        #[command(subcommand)]
+        cmd: Ink2Commands,
     },
 }
 
@@ -177,5 +183,43 @@ pub enum SieCommands {
     Import {
         /// Path to the .se / .si file
         file: PathBuf,
+    },
+}
+
+/// CLI spelling of a yes/no answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum JaNej {
+    Ja,
+    Nej,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum Ink2Commands {
+    /// Write INFO.SRU and BLANKETTER.SRU for a closed fiscal year
+    Export {
+        /// Calendar year of the fiscal year's end date, e.g. 2025
+        #[arg(long)]
+        year: YearArg,
+        /// Output directory, created if missing
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Sender postnummer, five digits
+        #[arg(long)]
+        postnr: String,
+        /// Sender postort
+        #[arg(long)]
+        postort: String,
+        /// Sender address
+        #[arg(long)]
+        adress: Option<String>,
+        /// Uppdragstagare (e.g. redovisningskonsult) har biträtt vid upprättandet av årsredovisningen
+        #[arg(long, value_enum, default_value = "nej")]
+        uppdragstagare: JaNej,
+        /// Årsredovisningen har varit föremål för revision
+        #[arg(long, value_enum, default_value = "nej")]
+        revision: JaNej,
+        /// INK2S input field in whole kronor, e.g. --adjust 7653=1200
+        #[arg(long = "adjust")]
+        adjust: Vec<String>,
     },
 }
