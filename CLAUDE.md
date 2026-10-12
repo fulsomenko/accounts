@@ -54,7 +54,7 @@ No upward dependencies. No circular imports.
 | `accounting-backend-sqlite` | SQLite `AccountingBackend` (`SqliteBackend`, `SqliteBackendFactory`): relational schema, ordered migrations recorded in `schema_migrations`, atomic posting in `BEGIN IMMEDIATE` transactions, immutability enforced by triggers |
 | `accounting-persistence` | `AccountRepository`, `JournalEntryRepository`, `LedgerRepository` traits + `SnapshotStorageProviderInner` |
 | `accounting-service` | `AccountingService<S>`, `ReportingService`, `VatReportingService`, `ExpenseService`, `IncomeService`, `open_store()` |
-| `accounting-cli` | `accounting` binary — account/journal/report/vat/sie subcommands |
+| `accounting-cli` | `accounting` binary — init/account/voucher/report/vat/sie subcommands |
 | `accounting-tui` | `accounting-tui` binary — live Ratatui dashboard |
 | `accounting-mcp` | `accounting-mcp` binary — MCP server with tool handlers |
 
@@ -94,8 +94,9 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt --all -- --check
 
 # CLI smoke test
-cargo run -p accounting-cli -- --data /tmp/test.json account list
-cargo run -p accounting-cli -- --data /tmp/test.json report trial-balance --start 2024-01-01 --end 2024-12-31
+cargo run -p accounting-cli -- --data /tmp/test.sqlite init --company "Test AB" --org-number 556677-8899 --year-start 2024-01-01 --year-end 2024-12-31
+cargo run -p accounting-cli -- --data /tmp/test.sqlite account list
+cargo run -p accounting-cli -- --data /tmp/test.sqlite report saldobalans --year 2024
 ```
 
 ---
@@ -141,9 +142,9 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `account {list,show,create}`, `journal {list,show,post}`, `report {trial-balance,balance-sheet,income-statement}`, `vat report`, `sie export`.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `sie export` (not available until the SIE rewrite). The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
-Global flag: `--data <path>` selects the storage file.
+Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
 
 ### `accounting-tui`
 Ratatui app over `Arc<AccountingContext>`; state refreshes from the `Invalidation` every mutation returns, and errors show in a footer status line.

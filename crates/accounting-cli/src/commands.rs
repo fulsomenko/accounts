@@ -1,3 +1,7 @@
+use crate::cmd::account::AccountCommands;
+use crate::cmd::report::ReportCommands;
+use crate::cmd::voucher::VoucherCommands;
+use accounting_domain::settings::VatPeriod;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -5,9 +9,18 @@ use std::path::PathBuf;
 #[derive(Parser, Debug)]
 #[command(name = "accounting", version, about, long_about = None)]
 pub struct Cli {
-    /// Path to the accounting data file (JSON)
-    #[arg(short, long, default_value = "accounting.json")]
-    pub data: PathBuf,
+    /// Data locator: a .sqlite/.db path or memory:
+    #[arg(
+        short,
+        long,
+        env = "ACCOUNTING_DATA",
+        default_value = "accounting.sqlite"
+    )]
+    pub data: String,
+
+    /// Name recorded as posted_by and audit actor
+    #[arg(long, global = true, env = "ACCOUNTING_ACTOR", default_value = "cli")]
+    pub by: String,
 
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -15,130 +28,89 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
+    /// Create the company: settings, BAS 2026 chart and first fiscal year
+    Init(InitArgs),
     /// Manage the chart of accounts
     Account {
         #[command(subcommand)]
         cmd: AccountCommands,
     },
-
-    /// Manage journal entries
-    Journal {
+    /// Drafts and posted vouchers (verifikationer)
+    #[command(alias = "journal")]
+    Voucher {
         #[command(subcommand)]
-        cmd: JournalCommands,
+        cmd: VoucherCommands,
     },
-
-    /// Generate financial reports
+    /// Reports over posted vouchers
     Report {
         #[command(subcommand)]
         cmd: ReportCommands,
     },
-
-    /// VAT reporting
+    /// VAT (moms) box report
     Vat {
         #[command(subcommand)]
         cmd: VatCommands,
     },
-
-    /// Export to SIE format
+    /// SIE export
     Sie {
         #[command(subcommand)]
         cmd: SieCommands,
     },
 }
 
-#[derive(Subcommand, Debug)]
-pub enum AccountCommands {
-    /// List all accounts
-    List {
-        /// Show inactive accounts too
-        #[arg(long)]
-        all: bool,
-    },
-    /// Show an account and its balance
-    Show {
-        /// Account number
-        number: u32,
-    },
-    /// Create a new account
-    Create {
-        /// Account number (BAS range 1000–9999)
-        number: u32,
-        /// Account name
-        name: String,
-        /// Account type (assets, liabilities, equity, revenue, expenses)
-        #[arg(short = 't', long)]
-        account_type: String,
-    },
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum, Default)]
+pub enum StatusFilter {
+    #[value(alias = "pending")]
+    Draft,
+    Posted,
+    #[value(alias = "reversed")]
+    Stornoed,
+    #[default]
+    All,
 }
 
-#[derive(Subcommand, Debug)]
-pub enum JournalCommands {
-    /// List journal entries
-    List {
-        /// Filter by status (draft, pending, posted, reversed)
-        #[arg(long)]
-        status: Option<String>,
-    },
-    /// Show a journal entry
-    Show {
-        /// Journal entry ID (UUID)
-        id: String,
-    },
-    /// Post a draft journal entry
-    Post {
-        /// Journal entry ID (UUID)
-        id: String,
-    },
-    /// Create and post a journal entry
-    Create {
-        /// Entry date (YYYY-MM-DD)
-        #[arg(long)]
-        date: String,
-        /// Description / narration
-        #[arg(long)]
-        description: String,
-        /// Who is posting (defaults to "cli")
-        #[arg(long, default_value = "cli")]
-        by: String,
-        /// Optional reference
-        #[arg(long)]
-        reference: Option<String>,
-        /// Debit or credit line: ACCOUNT:SIDE:AMOUNT  e.g. 1930:d:10000
-        /// SIDE: d/debit or c/credit
-        #[arg(long = "line", required = true)]
-        lines: Vec<String>,
-        /// Save as draft only, do not post
-        #[arg(long)]
-        draft: bool,
-    },
+#[derive(clap::Args, Debug)]
+pub struct InitArgs {
+    /// Company name
+    #[arg(long)]
+    pub company: String,
+    /// Organisationsnummer NNNNNN-NNNN
+    #[arg(long)]
+    pub org_number: String,
+    /// First fiscal year start (YYYY-MM-DD)
+    #[arg(long)]
+    pub year_start: String,
+    /// First fiscal year end (YYYY-MM-DD, a month end)
+    #[arg(long)]
+    pub year_end: String,
+    /// VAT period; `none` = momsbefriad
+    #[arg(long, value_enum, default_value_t = VatPeriodArg::Quarterly)]
+    pub vat_period: VatPeriodArg,
+    /// Default voucher series
+    #[arg(long, default_value = "A")]
+    pub series: String,
 }
 
-#[derive(Subcommand, Debug)]
-pub enum ReportCommands {
-    /// Generate a trial balance
-    TrialBalance {
-        /// Period start date (YYYY-MM-DD)
-        #[arg(long)]
-        start: String,
-        /// Period end date (YYYY-MM-DD)
-        #[arg(long)]
-        end: String,
-    },
-    /// Generate a balance sheet
-    BalanceSheet {
-        /// As-of date (YYYY-MM-DD)
-        #[arg(long)]
-        date: String,
-    },
-    /// Generate an income statement
-    IncomeStatement {
-        /// Period start date (YYYY-MM-DD)
-        #[arg(long)]
-        start: String,
-        /// Period end date (YYYY-MM-DD)
-        #[arg(long)]
-        end: String,
-    },
+/// CLI spelling of an optional VAT period.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum VatPeriodArg {
+    Monthly,
+    Quarterly,
+    Yearly,
+    #[value(name = "none")]
+    Momsbefriad,
+}
+
+impl VatPeriodArg {
+    /// `Momsbefriad` maps to no VAT period.
+    pub fn to_setting(self) -> Option<VatPeriod> {
+        match self {
+            VatPeriodArg::Monthly => Some(VatPeriod::Monthly),
+            VatPeriodArg::Quarterly => Some(VatPeriod::Quarterly),
+            VatPeriodArg::Yearly => Some(VatPeriod::Yearly),
+            VatPeriodArg::Momsbefriad => None,
+        }
+    }
 }
 
 #[derive(Subcommand, Debug)]

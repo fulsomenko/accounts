@@ -14,14 +14,14 @@ name = "accounting"
 path = "src/main.rs"
 
 [features]
-default = ["json", "tui"]
-json = ["accounting-service/json", "accounting-tui/json"]
+default = ["sqlite", "memory", "tui"]
+sqlite = ["accounting-service/sqlite", "accounting-tui?/sqlite"]
+memory = ["accounting-service/memory", "accounting-tui?/memory"]
 tui = ["dep:accounting-tui"]
 
 [dependencies]
 accounting-core.workspace = true
 accounting-domain.workspace = true
-accounting-persistence.workspace = true
 accounting-service.workspace = true
 accounting-tui = { workspace = true, optional = true }
 clap.workspace = true
@@ -38,4 +38,5 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 assert_cmd = "2"
+predicates = "3"
 tempfile.workspace = true

@@ -1,5 +1,5 @@
-#[cfg(not(feature = "json"))]
-compile_error!("accounting binary requires the `json` backend feature.");
+#[cfg(not(any(feature = "sqlite", feature = "memory")))]
+compile_error!("accounting binary requires a backend feature: `sqlite` or `memory`.");
 
 use accounting_cli::CliApp;
 

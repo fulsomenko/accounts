@@ -1,0 +1,99 @@
+#![allow(dead_code)]
+
+use assert_cmd::Command;
+use tempfile::TempDir;
+
+pub fn books(dir: &TempDir) -> String {
+    dir.path()
+        .join("books.sqlite")
+        .to_string_lossy()
+        .into_owned()
+}
+
+pub fn cli(locator: &str) -> Command {
+    let mut cmd = Command::cargo_bin("accounting").unwrap();
+    cmd.arg("--data").arg(locator);
+    cmd
+}
+
+pub fn init(locator: &str) {
+    cli(locator)
+        .args([
+            "init",
+            "--company",
+            "Test AB",
+            "--org-number",
+            "556677-8899",
+            "--year-start",
+            "2026-01-01",
+            "--year-end",
+            "2026-12-31",
+        ])
+        .assert()
+        .success();
+}
+
+pub fn initialized() -> (TempDir, String) {
+    let dir = TempDir::new().unwrap();
+    let locator = books(&dir);
+    init(&locator);
+    (dir, locator)
+}
+
+pub fn stdout_of(assert: assert_cmd::assert::Assert) -> String {
+    String::from_utf8(assert.get_output().stdout.clone()).unwrap()
+}
+
+pub fn create(
+    locator: &str,
+    date: &str,
+    description: &str,
+    lines: &[&str],
+    extra: &[&str],
+) -> assert_cmd::assert::Assert {
+    let mut cmd = cli(locator);
+    cmd.args([
+        "voucher",
+        "create",
+        "--date",
+        date,
+        "--description",
+        description,
+    ]);
+    for line in lines {
+        cmd.args(["--line", line]);
+    }
+    cmd.args(extra);
+    cmd.assert()
+}
+
+pub fn post(locator: &str, date: &str, description: &str, lines: &[&str]) -> String {
+    stdout_of(create(locator, date, description, lines, &[]).success())
+}
+
+pub fn post_simple(locator: &str, date: &str, description: &str, amount: &str) -> String {
+    let debit = format!("1930:d:{amount}");
+    let credit = format!("2081:c:{amount}");
+    post(locator, date, description, &[&debit, &credit])
+}
+
+pub fn draft_simple(locator: &str, date: &str, description: &str, amount: &str) -> String {
+    let debit = format!("1930:d:{amount}");
+    let credit = format!("2081:c:{amount}");
+    stdout_of(create(locator, date, description, &[&debit, &credit], &["--draft"]).success())
+}
+
+pub fn voucher_ids(stdout: &str) -> Vec<String> {
+    stdout
+        .split(|c: char| !(c.is_ascii_hexdigit() || c == '-'))
+        .filter(|t| uuid::Uuid::parse_str(t).is_ok())
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn first_id(stdout: &str) -> String {
+    voucher_ids(stdout)
+        .into_iter()
+        .next()
+        .expect("no voucher id in output")
+}

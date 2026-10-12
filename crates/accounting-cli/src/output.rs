@@ -1,164 +1,190 @@
-use accounting_domain::{
-    Account, AccountBalance, BalanceSheet, IncomeStatement, JournalEntry, TrialBalance,
-    VatPeriodReport,
-};
-use rust_decimal::Decimal;
+use accounting_domain::chart::Account;
+use accounting_domain::reports::{presented, Balances};
+use accounting_domain::voucher::{DraftVoucher, PostedVoucher, VoucherLine};
+use accounting_domain::Amount;
+use accounting_service::AnyVoucher;
 
-pub fn print_accounts(accounts: &[Account], balances: &[AccountBalance]) {
-    println!(
-        "{:<8} {:<40} {:<12} {:>15}",
-        "Number", "Name", "Type", "Balance"
-    );
-    println!("{}", "-".repeat(80));
+pub(crate) fn truncate(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    if max == 0 {
+        return String::new();
+    }
+    let mut out: String = s.chars().take(max - 1).collect();
+    out.push('…');
+    out
+}
+
+pub(crate) fn balance_of(account: &Account, balances: Option<&Balances>) -> Amount {
+    balances.map_or(Amount::ZERO, |b| {
+        presented(account.number, b.get(account.number))
+    })
+}
+
+pub(crate) fn print_accounts(accounts: &[Account], balances: Option<&Balances>) {
+    println!("{:<8} {:<45} {:>15}", "Number", "Name", "Balance");
+    println!("{}", "-".repeat(70));
     for account in accounts {
-        let balance = balances
-            .iter()
-            .find(|b| b.account_number == account.account_number)
-            .map(|b| b.current_balance)
-            .unwrap_or(Decimal::ZERO);
         println!(
-            "{:<8} {:<40} {:<12} {:>15.2}",
-            account.account_number, account.account_name, account.account_type, balance
+            "{:<8} {:<45} {:>15}",
+            account.number.to_string(),
+            truncate(&account.name, 45),
+            balance_of(account, balances)
         );
     }
 }
 
-pub fn print_journal_entries(entries: &[JournalEntry]) {
-    println!(
-        "{:<12} {:<12} {:<40} {:<10} {:>12}",
-        "Voucher", "Date", "Description", "Status", "Amount"
-    );
-    println!("{}", "-".repeat(90));
-    for entry in entries {
-        println!(
-            "{:<12} {:<12} {:<40} {:<10} {:>12.2}",
-            entry.voucher_number,
-            entry.entry_date,
-            truncate(&entry.description, 40),
-            entry.status,
-            entry.total_amount
-        );
+pub(crate) fn print_account(account: &Account, balances: Option<&Balances>) {
+    println!("{}: {}", account.number, account.name);
+    println!("Active: {}", account.active);
+    if let Some(sru) = account.sru_code {
+        println!("SRU: {sru}");
+    }
+    if let Some(vat_box) = account.vat_box {
+        println!("VAT box: {vat_box}");
+    }
+    let amount = balance_of(account, balances);
+    match balances {
+        Some(b) => println!("Balance as of {}: {amount} SEK", b.as_of()),
+        None => println!("Balance: {amount} SEK"),
     }
 }
 
-pub fn print_trial_balance(report: &TrialBalance) {
-    println!(
-        "TRIAL BALANCE  {}  –  {}",
-        report.period_start, report.period_end
-    );
-    println!("{}", "=".repeat(90));
-    println!(
-        "{:<8} {:<35} {:>14} {:>14} {:>14}",
-        "Account", "Name", "Debit", "Credit", "Balance"
-    );
-    println!("{}", "-".repeat(90));
-    for line in &report.accounts {
-        if line.period_debits != Decimal::ZERO
-            || line.period_credits != Decimal::ZERO
-            || line.closing_balance != Decimal::ZERO
-        {
-            println!(
-                "{:<8} {:<35} {:>14.2} {:>14.2} {:>14.2}",
-                line.account_number,
-                truncate(&line.account_name, 35),
-                line.period_debits,
-                line.period_credits,
-                line.closing_balance
-            );
-        }
-    }
-    println!("{}", "-".repeat(90));
-    println!(
-        "{:<44} {:>14.2} {:>14.2}",
-        "TOTALS", report.total_debits, report.total_credits
-    );
-}
-
-pub fn print_balance_sheet(report: &BalanceSheet) {
-    println!("BALANCE SHEET  {}", report.as_of_date);
-    println!("{}", "=".repeat(60));
-
-    println!("\nASSETS");
-    for line in &report.assets {
-        println!(
-            "  {:<8} {:<35} {:>10.2}",
-            line.account_number, line.account_name, line.closing_balance
-        );
-    }
-    println!("  {:>45.2}", report.total_assets);
-
-    println!("\nLIABILITIES");
-    for line in &report.liabilities {
-        println!(
-            "  {:<8} {:<35} {:>10.2}",
-            line.account_number, line.account_name, line.closing_balance
-        );
-    }
-
-    println!("\nEQUITY");
-    for line in &report.equity {
-        println!(
-            "  {:<8} {:<35} {:>10.2}",
-            line.account_number, line.account_name, line.closing_balance
-        );
-    }
-    println!("  {:>45.2}", report.total_liabilities + report.total_equity);
-}
-
-pub fn print_income_statement(report: &IncomeStatement) {
-    println!(
-        "INCOME STATEMENT  {}  –  {}",
-        report.period_start, report.period_end
-    );
-    println!("{}", "=".repeat(60));
-
-    println!("\nREVENUE");
-    for line in &report.revenue_lines {
-        if line.closing_balance != Decimal::ZERO {
-            println!(
-                "  {:<8} {:<35} {:>10.2}",
-                line.account_number, line.account_name, line.closing_balance
-            );
-        }
-    }
-    println!("  Total Revenue: {:>10.2}", report.total_revenue);
-
-    println!("\nEXPENSES");
-    for line in &report.expense_lines {
-        if line.closing_balance != Decimal::ZERO {
-            println!(
-                "  {:<8} {:<35} {:>10.2}",
-                line.account_number, line.account_name, line.closing_balance
-            );
-        }
-    }
-    println!("  Total Expenses: {:>10.2}", report.total_expenses);
-
-    println!("\n  Net Income: {:>10.2}", report.net_income);
-}
-
-pub fn print_vat_report(report: &VatPeriodReport) {
-    println!(
-        "VAT REPORT  {}  –  {}",
-        report.period_start, report.period_end
-    );
-    println!("{}", "=".repeat(50));
-    println!("Output VAT 25%:  {:>12.2} SEK", report.output_vat_25);
-    println!("Output VAT 12%:  {:>12.2} SEK", report.output_vat_12);
-    println!("Output VAT 6%:   {:>12.2} SEK", report.output_vat_6);
-    println!("Total Output VAT:{:>12.2} SEK", report.total_output_vat());
-    println!("Input VAT:       {:>12.2} SEK", report.input_vat);
-    println!("{}", "-".repeat(50));
-    println!("Net VAT Payable: {:>12.2} SEK", report.net_vat_payable);
-    println!();
-    println!("EU Sales:        {:>12.2} SEK", report.eu_sales);
-    println!("Export Sales:    {:>12.2} SEK", report.export_sales);
-}
-
-fn truncate(s: &str, max: usize) -> String {
-    if s.len() <= max {
-        s.to_string()
+fn status_of(voucher: &PostedVoucher) -> &'static str {
+    if voucher.storno_of().is_some() {
+        "storno"
+    } else if voucher.stornoed_by().is_some() {
+        "stornoed"
     } else {
-        format!("{}…", &s[..max - 1])
+        "posted"
+    }
+}
+
+pub(crate) fn print_voucher_list(drafts: &[DraftVoucher], posted: &[PostedVoucher]) {
+    println!(
+        "{:<8} {:<36} {:<11} {:<30} {:<9} {:>12}",
+        "Voucher", "Id", "Date", "Description", "Status", "Amount"
+    );
+    println!("{}", "-".repeat(110));
+    for d in drafts {
+        let total: Amount = d.lines.iter().map(|l| l.debit).sum();
+        print_list_row(
+            "-",
+            &d.id.to_string(),
+            &d.date.to_string(),
+            &d.description,
+            "draft",
+            total,
+        );
+    }
+    for v in posted {
+        print_list_row(
+            &v.number().to_string(),
+            &v.id().to_string(),
+            &v.date().to_string(),
+            v.description(),
+            status_of(v),
+            v.total(),
+        );
+    }
+}
+
+fn print_list_row(number: &str, id: &str, date: &str, text: &str, status: &str, total: Amount) {
+    println!(
+        "{:<8} {:<36} {:<11} {:<30} {:<9} {:>12}",
+        number,
+        id,
+        date,
+        truncate(text, 30),
+        status,
+        total
+    );
+}
+
+pub(crate) fn print_lines(lines: &[VoucherLine]) {
+    println!(
+        "{:<8} {:>12} {:>12} {:<8}",
+        "Account", "Debit", "Credit", "VAT"
+    );
+    for line in lines {
+        let vat = line.vat_code.map(|c| c.to_string()).unwrap_or_default();
+        println!(
+            "{:<8} {:>12} {:>12} {:<8}",
+            line.account.to_string(),
+            line.debit,
+            line.credit,
+            vat
+        );
+    }
+}
+
+pub(crate) fn print_posted_summary(v: &PostedVoucher) {
+    println!(
+        "Posted: {} | {} | {} | {}",
+        v.number(),
+        v.date(),
+        v.description(),
+        v.id()
+    );
+    print_lines(v.lines());
+}
+
+pub(crate) fn print_draft_summary(d: &DraftVoucher) {
+    println!("Draft: {} | {} | {}", d.id, d.date, d.description);
+}
+
+pub(crate) fn print_voucher(voucher: &AnyVoucher) {
+    match voucher {
+        AnyVoucher::Draft(d) => {
+            println!("Draft {} | Series: {} | Date: {}", d.id, d.series, d.date);
+            println!("Description: {}", d.description);
+            print_underlag(&d.underlag);
+            print_lines(&d.lines);
+        }
+        AnyVoucher::Posted(v) => {
+            println!(
+                "Voucher: {} ({}) | Date: {} | Status: {}",
+                v.number(),
+                v.id(),
+                v.date(),
+                status_of(v)
+            );
+            println!("Description: {}", v.description());
+            println!("Posted by: {} at {}", v.posted_by(), v.registered_at());
+            print_underlag(v.underlag());
+            print_lines(v.lines());
+        }
+    }
+}
+
+fn print_underlag(underlag: &[String]) {
+    if !underlag.is_empty() {
+        println!("Underlag: {}", underlag.join(", "));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate;
+
+    #[test]
+    fn test_truncate_multibyte_name_does_not_panic() {
+        let name = "Förutbetalda kostnader och upplupna intäkter";
+        for max in 0..=50 {
+            assert!(truncate(name, max).chars().count() <= max);
+        }
+    }
+
+    #[test]
+    fn test_truncate_short_string_unchanged() {
+        assert_eq!(truncate("Bank", 10), "Bank");
+    }
+
+    #[test]
+    fn test_truncate_appends_ellipsis_at_max() {
+        let out = truncate("Förutbetalda kostnader", 8);
+        assert_eq!(out.chars().count(), 8);
+        assert!(out.ends_with('…'));
     }
 }

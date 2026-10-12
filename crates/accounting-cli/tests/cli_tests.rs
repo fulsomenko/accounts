@@ -1,4 +1,8 @@
+mod common;
+
 use assert_cmd::Command;
+use common::{cli, first_id, initialized, post_simple, stdout_of};
+use predicates::str::contains;
 use tempfile::TempDir;
 
 #[test]
@@ -11,39 +15,196 @@ fn test_cli_help_exits_successfully() {
 }
 
 #[test]
-fn test_cli_account_list_with_fresh_file_shows_bas_accounts() {
-    let dir = TempDir::new().unwrap();
-    let data = dir.path().join("test.json");
-
-    Command::cargo_bin("accounting")
-        .unwrap()
-        .arg("--data")
-        .arg(&data)
-        .args(["account", "list"])
-        .assert()
-        .success();
+fn test_cli_help_hides_legacy_aliases() {
+    let out = stdout_of(
+        Command::cargo_bin("accounting")
+            .unwrap()
+            .arg("--help")
+            .assert()
+            .success(),
+    );
+    assert!(out.contains("voucher"));
+    assert!(!out.contains("journal"));
 }
 
 #[test]
-fn test_cli_account_show_known_account() {
-    let dir = TempDir::new().unwrap();
-    let data = dir.path().join("test.json");
-
-    // First list to seed the store, then show
-    Command::cargo_bin("accounting")
-        .unwrap()
-        .arg("--data")
-        .arg(&data)
+fn test_cli_init_then_account_list_shows_bas_2026_accounts() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
         .args(["account", "list"])
         .assert()
-        .success();
+        .success()
+        .stdout(contains("1930"));
+}
 
-    // Show bank account (1930 is seeded by default)
-    Command::cargo_bin("accounting")
-        .unwrap()
-        .arg("--data")
-        .arg(&data)
+#[test]
+fn test_cli_init_twice_fails() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
+        .args([
+            "init",
+            "--company",
+            "Test AB",
+            "--org-number",
+            "556677-8899",
+            "--year-start",
+            "2026-01-01",
+            "--year-end",
+            "2026-12-31",
+        ])
+        .assert()
+        .failure();
+}
+
+#[test]
+fn test_cli_account_show_1930_prints_name_and_zero_balance() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
         .args(["account", "show", "1930"])
         .assert()
+        .success()
+        .stdout(contains("1930"))
+        .stdout(contains("0.00"));
+}
+
+#[test]
+fn test_cli_account_create_then_show() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
+        .args(["account", "create", "1009", "Test"])
+        .assert()
         .success();
+    cli(&loc)
+        .args(["account", "show", "1009"])
+        .assert()
+        .success()
+        .stdout(contains("Test"));
+}
+
+#[test]
+fn test_cli_account_create_out_of_range_fails() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
+        .args(["account", "create", "9999", "X"])
+        .assert()
+        .failure();
+}
+
+#[test]
+fn test_cli_account_create_type_flag_warns_and_is_ignored() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
+        .args(["account", "create", "1009", "Test", "-t", "assets"])
+        .assert()
+        .success()
+        .stderr(contains("ignored"));
+}
+
+#[test]
+fn test_cli_account_deactivate_hides_from_default_list() {
+    let (_dir, loc) = initialized();
+    cli(&loc)
+        .args(["account", "deactivate", "6110"])
+        .assert()
+        .success();
+    let default = stdout_of(cli(&loc).args(["account", "list"]).assert().success());
+    let all = stdout_of(
+        cli(&loc)
+            .args(["account", "list", "--all"])
+            .assert()
+            .success(),
+    );
+    assert!(!default.contains("6110"));
+    assert!(all.contains("6110"));
+}
+
+#[test]
+fn test_cli_memory_locator_runs_single_command() {
+    cli("memory:").args(["account", "list"]).assert().success();
+}
+
+#[test]
+fn test_cli_unknown_locator_lists_registered_backends() {
+    let dir = TempDir::new().unwrap();
+    let json = dir.path().join("books.json");
+    cli(&json.to_string_lossy())
+        .args(["account", "list"])
+        .assert()
+        .failure()
+        .stderr(contains("no backend for locator"))
+        .stderr(contains("sqlite"));
+}
+
+fn legacy_invocations(draft_id: &str, posted_id: &str) -> Vec<Vec<String>> {
+    let table: Vec<Vec<&str>> = vec![
+        vec!["journal", "list"],
+        vec!["journal", "list", "--status", "posted"],
+        vec!["journal", "show", draft_id],
+        vec!["journal", "show", posted_id],
+        vec!["journal", "post", draft_id],
+        vec![
+            "report",
+            "trial-balance",
+            "--start",
+            "2026-01-01",
+            "--end",
+            "2026-12-31",
+        ],
+        vec!["report", "balance-sheet", "--date", "2026-12-31"],
+        vec![
+            "report",
+            "income-statement",
+            "--start",
+            "2026-01-01",
+            "--end",
+            "2026-12-31",
+        ],
+        vec![
+            "vat",
+            "report",
+            "--start",
+            "2026-01-01",
+            "--end",
+            "2026-03-31",
+        ],
+        vec!["account", "list"],
+        vec!["account", "show", "1930"],
+        vec!["account", "create", "1009", "Test", "-t", "assets"],
+    ];
+    table
+        .into_iter()
+        .map(|row| row.into_iter().map(str::to_string).collect())
+        .collect()
+}
+
+#[test]
+fn test_cli_legacy_command_names_still_dispatch() {
+    let (_dir, loc) = initialized();
+    let created = stdout_of(
+        cli(&loc)
+            .args([
+                "journal",
+                "create",
+                "--date",
+                "2026-03-15",
+                "--description",
+                "Legacy",
+                "--line",
+                "1930:d:100",
+                "--line",
+                "2081:c:100",
+                "--by",
+                "max",
+                "--reference",
+                "R1",
+                "--draft",
+            ])
+            .assert()
+            .success(),
+    );
+    let draft_id = first_id(&created);
+    let posted_id = first_id(&post_simple(&loc, "2026-03-16", "Posted", "50"));
+    for args in legacy_invocations(&draft_id, &posted_id) {
+        cli(&loc).args(&args).assert().success();
+    }
 }
