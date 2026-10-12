@@ -159,6 +159,8 @@ MCP server using `rmcp` 0.11 with stdio transport.
 
 Tools: `list_accounts`, `get_account_balance`, `list_journal_entries`, `post_journal_entry`, `trial_balance`, `vat_report`.
 
+`list_accounts`, `get_account_balance` and `get_account_transactions` return balances in the presented sign (equity, liabilities and revenue positive); `trial_balance` keeps the internal debit minus credit sign.
+
 ---
 
 ## Code Style Guidelines

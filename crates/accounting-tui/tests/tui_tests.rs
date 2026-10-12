@@ -216,3 +216,25 @@ async fn test_q_quits_outside_form_but_types_inside_form() {
     press(&mut app, KeyCode::Char('q')).await;
     assert!(app.should_quit());
 }
+
+#[tokio::test]
+async fn test_accounts_view_presents_liability_positive() {
+    let mut app = app().await;
+    key_draft(&mut app, "Test", "1000").await;
+    press(&mut app, KeyCode::Char('P')).await;
+    press(&mut app, KeyCode::Char('1')).await;
+    let mut terminal = Terminal::new(TestBackend::new(100, 400)).unwrap();
+    terminal.draw(|f| app.render(f)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let line_of = |y: u16| -> String {
+        (0..100)
+            .map(|x| buffer[(x, y)].symbol().to_string())
+            .collect()
+    };
+    let row = (0..400)
+        .map(line_of)
+        .find(|l| l.contains(" 2081 ") && l.contains("SEK"))
+        .expect("2081 row rendered");
+    assert!(row.contains("1000.00"), "row was {row}");
+    assert!(!row.contains("-1000.00"), "row was {row}");
+}

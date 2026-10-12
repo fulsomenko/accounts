@@ -167,6 +167,34 @@ async fn test_get_account_balance_after_post_shows_amount() {
 }
 
 #[tokio::test]
+async fn test_get_account_balance_presents_equity_positive() {
+    let f = setup_server().await;
+    create(&f, 1930, 2081, "500", None).await;
+    let v = ok(f
+        .server
+        .get_account_balance(Parameters(GetAccountBalanceRequest {
+            account_number: 2081,
+        }))
+        .await);
+    assert_eq!(v["current_balance"], "500.00");
+}
+
+#[tokio::test]
+async fn test_get_account_transactions_running_balance_presented() {
+    let f = setup_server().await;
+    create(&f, 1930, 2081, "500", None).await;
+    let rows = ok(f
+        .server
+        .get_account_transactions(Parameters(AccountTransactionsRequest {
+            account_number: 2081,
+            start: None,
+            end: None,
+        }))
+        .await);
+    assert_eq!(rows[0]["running_balance"], "500.00");
+}
+
+#[tokio::test]
 async fn test_create_account_returns_derived_class() {
     let f = setup_server().await;
     let req = CreateAccountRequest {

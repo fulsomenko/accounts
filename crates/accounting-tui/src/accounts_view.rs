@@ -1,7 +1,7 @@
 use crate::list_panel::{render_list_panel, row_style, ListPanel};
 use accounting_domain::chart::Account;
-use accounting_domain::reports::{Balances, Huvudbok, HuvudbokRow};
-use accounting_domain::Amount;
+use accounting_domain::reports::{presented, Balances, Huvudbok, HuvudbokRow};
+use accounting_domain::{AccountNumber, Amount};
 use kanban_tui::theme::colors::{HIGHLIGHT_TEXT, LABEL_TEXT, NORMAL_TEXT};
 use kanban_view::ListComponent;
 use ratatui::{
@@ -34,7 +34,10 @@ pub fn render_accounts(
 }
 
 fn account_line<'a>(account: &Account, balances: Option<&Balances>, selected: bool) -> Line<'a> {
-    let balance = balances.map_or(Amount::ZERO, |b| b.get(account.number));
+    let balance = presented(
+        account.number,
+        balances.map_or(Amount::ZERO, |b| b.get(account.number)),
+    );
     let bg = row_style(selected);
     Line::from(vec![
         Span::styled(
@@ -54,14 +57,20 @@ pub fn render_ledger(f: &mut Frame, area: Rect, book: &Huvudbok, list: &ListComp
         trailer.push(Line::from(Span::styled("  No transactions", muted)));
     }
     trailer.push(Line::from(Span::styled(
-        format!("  Closing balance {:>12} SEK", book.closing),
+        format!(
+            "  Closing balance {:>12} SEK",
+            presented(book.account, book.closing)
+        ),
         Style::default().fg(HIGHLIGHT_TEXT),
     )));
     let panel = ListPanel {
         title: &title,
         noun: "transaction",
         header: vec![Line::from(Span::styled(
-            format!("  Opening balance {:>12} SEK", book.opening),
+            format!(
+                "  Opening balance {:>12} SEK",
+                presented(book.account, book.opening)
+            ),
             muted,
         ))],
         trailer,
@@ -69,7 +78,7 @@ pub fn render_ledger(f: &mut Frame, area: Rect, book: &Huvudbok, list: &ListComp
     render_list_panel(f, area, list, panel, |idx, selected| {
         book.rows
             .get(idx)
-            .map(|row| ledger_row(row, selected))
+            .map(|row| ledger_row(book.account, row, selected))
             .into_iter()
             .collect()
     });
@@ -83,7 +92,7 @@ fn amount_cell(amount: Amount) -> String {
     }
 }
 
-fn ledger_row<'a>(row: &HuvudbokRow, selected: bool) -> Line<'a> {
+fn ledger_row<'a>(account: AccountNumber, row: &HuvudbokRow, selected: bool) -> Line<'a> {
     let base = row_style(selected);
     Line::from(vec![
         Span::styled(
@@ -99,6 +108,9 @@ fn ledger_row<'a>(row: &HuvudbokRow, selected: bool) -> Line<'a> {
         Span::raw("  "),
         Span::styled(amount_cell(row.credit), base.fg(NORMAL_TEXT)),
         Span::raw("  "),
-        Span::styled(format!("{:>12} SEK", row.balance), base.fg(HIGHLIGHT_TEXT)),
+        Span::styled(
+            format!("{:>12} SEK", presented(account, row.balance)),
+            base.fg(HIGHLIGHT_TEXT),
+        ),
     ])
 }

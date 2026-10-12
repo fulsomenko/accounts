@@ -1,6 +1,6 @@
 use crate::voucher_form::{FormFocus, FormLine, FormMode, LineField, Side, VoucherForm};
 use crate::voucher_view::truncate;
-use accounting_domain::reports::Balances;
+use accounting_domain::reports::{presented, Balances};
 use accounting_domain::{AccountNumber, Amount};
 use kanban_tui::{
     components::panel::PanelConfig,
@@ -162,18 +162,19 @@ fn balance_spans<'a>(line: &FormLine, balances: Option<&Balances>) -> Vec<Span<'
                 Side::Debit => current + amt,
                 Side::Credit => current - amt,
             };
-            let color = if projected >= Amount::ZERO {
+            let shown_projected = presented(number, projected);
+            let color = if shown_projected >= Amount::ZERO {
                 HIGHLIGHT_TEXT
             } else {
                 Color::Red
             };
             vec![
-                Span::styled(current.to_string(), muted),
+                Span::styled(presented(number, current).to_string(), muted),
                 Span::styled(" → ", muted),
-                Span::styled(projected.to_string(), Style::default().fg(color)),
+                Span::styled(shown_projected.to_string(), Style::default().fg(color)),
             ]
         }
-        _ => vec![Span::styled(current.to_string(), muted)],
+        _ => vec![Span::styled(presented(number, current).to_string(), muted)],
     }
 }
 

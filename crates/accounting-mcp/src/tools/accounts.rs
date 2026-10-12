@@ -3,7 +3,7 @@ use crate::helpers::{ok_json, parse_account};
 use crate::requests::{CreateAccountRequest, GetAccountBalanceRequest};
 use crate::responses::{AccountResponse, BalanceResponse};
 use crate::AccountingMcpServer;
-use accounting_domain::reports::Balances;
+use accounting_domain::reports::{presented, Balances};
 use accounting_domain::{AccountNumber, Amount};
 use accounting_service::{AccountFilter, AccountingOperations, NewAccount};
 use rmcp::{
@@ -24,7 +24,10 @@ impl AccountingMcpServer {
 }
 
 fn balance_of(balances: &Option<Balances>, number: AccountNumber) -> Amount {
-    balances.as_ref().map_or(Amount::ZERO, |b| b.get(number))
+    presented(
+        number,
+        balances.as_ref().map_or(Amount::ZERO, |b| b.get(number)),
+    )
 }
 
 #[tool_router(router = account_router, vis = "pub(crate)")]

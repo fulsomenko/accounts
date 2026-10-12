@@ -72,6 +72,32 @@ fn test_cli_report_huvudbok_shows_running_balance() {
 }
 
 #[test]
+fn test_cli_report_huvudbok_presents_equity_balances_positive() {
+    let (_dir, loc) = initialized();
+    post(
+        &loc,
+        "2026-03-15",
+        "Capital",
+        &["1930:d:1000", "2081:c:1000"],
+    );
+    let out = report(
+        &loc,
+        &[
+            "huvudbok",
+            "--account",
+            "2081",
+            "--from",
+            "2026-01-01",
+            "--to",
+            "2026-12-31",
+        ],
+    );
+    let closing = out.lines().find(|l| l.contains("Utgående")).unwrap();
+    assert!(closing.contains("1000.00"));
+    assert!(!closing.contains("-1000.00"));
+}
+
+#[test]
 fn test_cli_report_grundbok_lists_vouchers_in_registration_order() {
     let (_dir, loc) = initialized();
     post_simple(&loc, "2026-03-20", "Later date first", "10");

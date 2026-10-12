@@ -6,7 +6,7 @@ use crate::requests::{
 };
 use crate::responses::{CreateResult, HuvudbokRowResponse, VoucherDetail, VoucherSummary};
 use crate::AccountingMcpServer;
-use accounting_domain::reports::{DateRange, Huvudbok};
+use accounting_domain::reports::{presented, DateRange, Huvudbok};
 use accounting_domain::voucher::VoucherLine;
 use accounting_domain::Amount;
 use accounting_service::{AccountingContext, AccountingOperations, NewDraft, PostedFilter};
@@ -55,7 +55,7 @@ fn huvudbok_rows(book: &Huvudbok) -> Vec<HuvudbokRowResponse> {
             description: r.text.clone(),
             debit_amount: r.debit.to_string(),
             credit_amount: r.credit.to_string(),
-            running_balance: r.balance.to_string(),
+            running_balance: presented(book.account, r.balance).to_string(),
         })
         .collect()
 }
