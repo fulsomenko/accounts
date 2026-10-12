@@ -1,6 +1,7 @@
 mod accounts;
 mod company;
 mod fiscal_years;
+mod moms;
 mod queries;
 mod reports;
 mod sie;
@@ -268,6 +269,12 @@ impl AccountingOperations for AccountingContext {
     }
     async fn momsdeklaration(&self, period: DateRange) -> AccountingResult<Momsdeklaration> {
         self.momsdeklaration_impl(period).await
+    }
+    async fn settle_moms(
+        &self,
+        period: DateRange,
+    ) -> AccountingResult<(DraftVoucher, Invalidation)> {
+        self.settle_moms_impl(period).await
     }
     async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>> {
         self.export_sie4_impl(year).await

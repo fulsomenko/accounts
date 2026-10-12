@@ -101,6 +101,12 @@ pub trait AccountingOperations: Send + Sync {
     async fn balansrakning(&self, as_of: NaiveDate) -> AccountingResult<BalansRakning>;
     async fn momsdeklaration(&self, period: DateRange) -> AccountingResult<Momsdeklaration>;
 
+    /// Creates the momsredovisning draft for the period; never posts it.
+    async fn settle_moms(
+        &self,
+        period: DateRange,
+    ) -> AccountingResult<(DraftVoucher, Invalidation)>;
+
     /// SIE 4E export of one fiscal year as CP437 bytes.
     async fn export_sie4(&self, year: FiscalYearId) -> AccountingResult<Vec<u8>>;
 

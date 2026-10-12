@@ -1,13 +1,13 @@
 use crate::error::to_mcp_error;
 use crate::helpers::{ok_json, parse_date};
-use crate::requests::{BalanceSheetRequest, DateRangeRequest};
+use crate::requests::{BalanceSheetRequest, DateRangeRequest, MomsReportRequest};
 use crate::responses::{
     BalansrakningResponse, MomsResponse, ResultatrakningResponse, SaldobalansResponse,
 };
 use crate::AccountingMcpServer;
 use accounting_domain::period::FiscalYear;
 use accounting_domain::reports::DateRange;
-use accounting_service::AccountingOperations;
+use accounting_service::{moms_report, AccountingOperations};
 use rmcp::{
     handler::server::wrapper::Parameters,
     model::{CallToolResult, ErrorData as McpError},
@@ -78,5 +78,16 @@ impl AccountingMcpServer {
         let period = DateRange::new(start, end).map_err(|e| to_mcp_error(e.into()))?;
         let report = self.ctx.momsdeklaration(period).await;
         ok_json(&MomsResponse::from(&report.map_err(to_mcp_error)?))
+    }
+
+    #[tool(
+        description = "Momsdeklaration for one VAT period: every box (ruta) with exact amount and whole kronor, plus the 26xx reconciliation against box 49"
+    )]
+    pub async fn moms_report(
+        &self,
+        Parameters(req): Parameters<MomsReportRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let report = moms_report(self.ctx.as_ref(), &req.period).await;
+        ok_json(&report.map_err(to_mcp_error)?)
     }
 }

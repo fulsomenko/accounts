@@ -46,6 +46,7 @@ async fn dispatch(cmd: Commands, ctx: &AccountingContext) -> Result<()> {
         Commands::Bokslut { cmd } => cmd::bokslut::handle(cmd, ctx).await,
         Commands::Report { cmd } => cmd::report::handle(cmd, ctx).await,
         Commands::Vat { cmd } => handle_vat(cmd, ctx).await,
+        Commands::Moms { cmd } => cmd::moms::handle(cmd, ctx).await,
         Commands::Sie { cmd } => cmd::sie::handle(cmd, ctx).await,
     }
 }

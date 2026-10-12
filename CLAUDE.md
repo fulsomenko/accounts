@@ -143,7 +143,7 @@ High-level operations over a `StorageProvider`.
 ### `accounting-cli`
 Entry point: `src/main.rs` → `CliApp::run()`.
 
-Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
+Subcommands: `init`, `account {list,show,create,deactivate}`, `voucher {list,show,post,create,storno,draft {update,delete}}`, `report {saldobalans,balansrakning,resultatrakning,huvudbok,grundbok,verifikationslista}`, `vat report`, `moms {report,settle}`, `fiscal-year {create,list,lock}`, `bokslut close --year YYYY [--tax AMOUNT]`, `sie {export,import}`. The legacy names `journal`, `trial-balance`, `balance-sheet` and `income-statement` remain hidden aliases.
 
 Global flags: `--data <locator>` (a `.sqlite`/`.db` path or `memory:`, env `ACCOUNTING_DATA`, default `accounting.sqlite`), `--by <name>` (recorded as `posted_by` and audit actor, env `ACCOUNTING_ACTOR`, default `cli`).
 
@@ -159,7 +159,7 @@ Keybindings: `1`/`2`/`3` switch tabs (accounts, vouchers, reports), `j`/`k` scro
 ### `accounting-mcp`
 MCP server using `rmcp` 0.11 with stdio transport.
 
-Tools: `list_accounts`, `get_account_balance`, `list_journal_entries`, `post_journal_entry`, `trial_balance`, `vat_report`.
+Tools: `list_accounts`, `get_account_balance`, `list_journal_entries`, `post_journal_entry`, `trial_balance`, `vat_report`, `moms_report`.
 
 `list_accounts`, `get_account_balance` and `get_account_transactions` return balances in the presented sign (equity, liabilities and revenue positive); `trial_balance` keeps the internal debit minus credit sign.
 

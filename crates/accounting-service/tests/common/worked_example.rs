@@ -8,7 +8,7 @@ use accounting_domain::voucher::VoucherLine;
 use accounting_domain::{
     FiscalYearId, FixedClock, OrgNumber, SequentialIdGen, SruCode, VatCode, VatPeriod,
 };
-use accounting_service::{AccountingContext, AccountingOperations, NewDraft};
+use accounting_service::{AccountingContext, AccountingOperations, NewAccount, NewDraft};
 use chrono::{DateTime, Utc};
 use std::sync::Arc;
 
@@ -125,4 +125,32 @@ pub async fn post_worked_example(ctx: &AccountingContext) {
         let (created, _) = ctx.create_draft(input).await.expect("draft");
         ctx.post_draft(created.id).await.expect("post");
     }
+}
+
+/// Adds 2640, 6540 and 2650 with the chart defaults for vat_box, then posts A5 on 2026-02-10:
+/// 6540 D 800.00 (VatCode::In), 2640 D 200.00, 1930 C 1000.00.
+pub async fn seed_moms_purchase(ctx: &AccountingContext) {
+    for (number, name) in [
+        (2640, "Ingående moms"),
+        (2650, "Redovisningskonto för moms"),
+        (6540, "IT-tjänster"),
+    ] {
+        let input = NewAccount {
+            number: acct(number),
+            name: name.into(),
+            sru_code: None,
+            vat_box: None,
+        };
+        ctx.create_account(input).await.expect("account");
+    }
+    let lines = vec![
+        VoucherLine::debit(acct(6540), kr(80_000)).with_vat_code(VatCode::In),
+        VoucherLine::debit(acct(2640), kr(20_000)),
+        VoucherLine::credit(acct(1930), kr(100_000)),
+    ];
+    let (created, _) = ctx
+        .create_draft(draft((2, 10), "IT-tjänst Sverige", lines))
+        .await
+        .expect("draft");
+    ctx.post_draft(created.id).await.expect("post");
 }

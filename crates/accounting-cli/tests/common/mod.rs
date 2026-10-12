@@ -97,3 +97,22 @@ pub fn first_id(stdout: &str) -> String {
         .next()
         .expect("no voucher id in output")
 }
+
+pub fn init_company(locator: &str, year_start: &str, year_end: &str) {
+    cli(locator)
+        .args([
+            "init",
+            "--company",
+            "Exempel AB",
+            "--org-number",
+            "556677-8899",
+            "--year-start",
+            year_start,
+            "--year-end",
+            year_end,
+            "--vat-period",
+            "quarterly",
+        ])
+        .assert()
+        .success();
+}

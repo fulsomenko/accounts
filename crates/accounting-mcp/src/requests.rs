@@ -31,6 +31,15 @@ pub struct DateRangeRequest {
     pub end: String,
 }
 
+/// Tool input for `MomsReportRequest`.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct MomsReportRequest {
+    #[schemars(
+        description = "VAT period: YYYY-MM for monthly filers, YYYY-Qn for quarterly, YYYY for yearly (the fiscal year ending in YYYY)"
+    )]
+    pub period: String,
+}
+
 /// Tool input for `BalanceSheetRequest`.
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct BalanceSheetRequest {

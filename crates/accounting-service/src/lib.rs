@@ -4,6 +4,7 @@ pub mod expense;
 pub mod income;
 pub mod inputs;
 pub mod invalidation;
+pub mod moms_report;
 pub mod operations;
 pub mod registry;
 pub mod reporting;
@@ -19,6 +20,9 @@ pub use inputs::{
     SettingsUpdate,
 };
 pub use invalidation::Invalidation;
+pub use moms_report::{
+    moms_report, resolve_moms_period, MomsBoxLine, MomsReconciliationView, MomsReport,
+};
 pub use operations::AccountingOperations;
 pub use registry::{default_registry, open_context};
 pub use reporting::ReportingService;

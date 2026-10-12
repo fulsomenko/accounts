@@ -1,6 +1,9 @@
 use accounting_domain::{OrgNumber, SeriesCode, VatPeriod};
 use accounting_mcp::*;
-use accounting_service::{default_registry, open_context, AccountingOperations, InitCompany};
+use accounting_service::{
+    default_registry, moms_report, open_context, AccountingContext, AccountingOperations,
+    InitCompany,
+};
 use chrono::{Datelike, NaiveDate};
 use rmcp::{
     handler::server::wrapper::Parameters,
@@ -13,6 +16,7 @@ type ToolResult = Result<CallToolResult, McpError>;
 
 struct Fixture {
     server: AccountingMcpServer,
+    ctx: Arc<AccountingContext>,
     year: i32,
 }
 
@@ -38,8 +42,10 @@ async fn setup_server() -> Fixture {
     })
     .await
     .unwrap();
+    let ctx = Arc::new(ctx);
     Fixture {
-        server: AccountingMcpServer::new(Arc::new(ctx)),
+        server: AccountingMcpServer::new(ctx.clone()),
+        ctx,
         year,
     }
 }
@@ -109,7 +115,7 @@ fn find<'a>(rows: &'a Value, key: &str, value: u64) -> &'a Value {
 }
 
 #[tokio::test]
-async fn test_tool_names_are_the_twelve_existing_tools() {
+async fn test_tool_names_are_the_registered_tools() {
     let f = setup_server().await;
     let mut names = f.server.tool_names();
     names.sort();
@@ -123,6 +129,7 @@ async fn test_tool_names_are_the_twelve_existing_tools() {
         "income_statement",
         "list_accounts",
         "list_journal_entries",
+        "moms_report",
         "post_journal_entry",
         "trial_balance",
         "vat_report",
@@ -361,4 +368,37 @@ async fn test_vat_report_box_48_from_debit_side() {
     create(&f, 2640, 1930, "250", None).await;
     let v = ok(f.server.vat_report(Parameters(range(&f))).await);
     assert_eq!(v["boxes"]["48"], "250.00");
+}
+
+#[tokio::test]
+async fn test_mcp_moms_report_tool_returns_boxes() {
+    let f = setup_server().await;
+    create(&f, 2640, 1930, "200", None).await;
+    let req = MomsReportRequest {
+        period: format!("{}-Q1", f.year),
+    };
+    let result = f.server.moms_report(Parameters(req)).await.unwrap();
+    let text = result.content[0].as_text().unwrap().text.clone();
+    let expected = moms_report(f.ctx.as_ref(), &format!("{}-Q1", f.year))
+        .await
+        .unwrap();
+    assert_eq!(text, serde_json::to_string_pretty(&expected).unwrap());
+    let v: Value = serde_json::from_str(&text).unwrap();
+    let box_48 = v["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["box"] == "48");
+    assert_eq!(box_48.unwrap()["amount"], "200.00");
+}
+
+#[tokio::test]
+async fn test_mcp_moms_report_invalid_period_is_invalid_params() {
+    let f = setup_server().await;
+    let req = MomsReportRequest {
+        period: format!("{}-01", f.year),
+    };
+    let err = f.server.moms_report(Parameters(req)).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::INVALID_PARAMS);
+    assert!(err.message.contains("YYYY-Qn"), "{}", err.message);
 }

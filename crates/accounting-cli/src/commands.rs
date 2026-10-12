@@ -63,6 +63,11 @@ pub enum Commands {
         #[command(subcommand)]
         cmd: VatCommands,
     },
+    /// Momsdeklaration and momsredovisning per VAT period
+    Moms {
+        #[command(subcommand)]
+        cmd: MomsCommands,
+    },
     /// SIE export and import
     Sie {
         #[command(subcommand)]
@@ -135,6 +140,25 @@ pub enum VatCommands {
         /// Period end date (YYYY-MM-DD)
         #[arg(long)]
         end: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MomsCommands {
+    /// Momsdeklaration for one period: every box plus the 26xx reconciliation
+    Report {
+        /// YYYY-MM (monthly), YYYY-Qn (quarterly) or YYYY (yearly: the fiscal year ending in YYYY)
+        #[arg(long)]
+        period: String,
+        /// Print JSON instead of text
+        #[arg(long)]
+        json: bool,
+    },
+    /// Create (do not post) the settlement draft moving 26xx to 2650/1650
+    Settle {
+        /// Same period syntax as `report`
+        #[arg(long)]
+        period: String,
     },
 }
 
