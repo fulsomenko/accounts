@@ -338,6 +338,16 @@ Scope: core | domain | api | backend | backend-memory | backend-sqlite | backend
 
 Drop the `accounting-` prefix from scope names.
 
+---
+
+## Git Flow
+
+- GitHub (`origin`, `fulsomenko/accounts`) is primary; GitLab (`gitlab` remote) is a mirror pushed after every GitHub push.
+- Feature branches are **squash-merged into `develop`** (the staging ground).
+- `develop` is **merged into `master`** (merge commit) to cut a release.
+- Both branches are protected: a pull request is required and CI must pass, including for the repository owner.
+- Release commits (version bump + aggregated changelog, generated from the changesets in `.changeset/`) land on `develop` via a PR *before* the develop→master merge; the post-merge workflow on `master` tags the release and builds the binaries.
+
 Examples:
 ```
 feat(domain): add period lock blocks_date helper

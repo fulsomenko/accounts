@@ -14,7 +14,7 @@ result
 /*.db
 /*.sie
 /*.json
-!/.mcp.json
+.mcp.json
 
 # Env
 .env

@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "kanban": {
-      "command": "kanban-mcp",
-      "args": ["/home/max/notes/memes/accounting.sqlite"]
-    }
-  }
-}
