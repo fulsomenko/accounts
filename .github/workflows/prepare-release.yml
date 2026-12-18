@@ -1,0 +1,103 @@
+name: Prepare Release
+
+# Cuts a release: bumps the workspace version from the changesets on develop,
+# aggregates the changelog, consumes the changesets, and opens a PR against
+# develop. A human reviews and squash-merges it, then opens the develop->master
+# PR (merge commit) which triggers the Release workflow.
+#
+# Uses RELEASE_TOKEN (a PAT with repo access) rather than GITHUB_TOKEN so the
+# created PR triggers CI; GITHUB_TOKEN-authored events do not start workflows.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Check for changesets
+        id: cs
+        run: |
+          set -euo pipefail
+          FILES=$(find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' 2>/dev/null || true)
+          if [[ -z "$FILES" ]]; then
+            echo "No changesets on develop; nothing to release." >&2
+            echo "Add one with ./scripts/create-changeset.sh and merge it into develop first." >&2
+            exit 1
+          fi
+          {
+            echo "files<<EOF"
+            echo "$FILES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Changesets found:"
+          echo "$FILES"
+
+      - name: Determine bump type
+        id: bump
+        run: |
+          set -euo pipefail
+          # Highest bump across all changesets: major > minor > patch.
+          BUMP=patch
+          for f in ${{ steps.cs.outputs.files }}; do
+            T=$(grep -m1 '^bump:' "$f" | awk '{print $2}')
+            case "$T" in
+              minor) [[ "$BUMP" != "major" ]] && BUMP=minor ;;
+              major) BUMP=major ;;
+            esac
+          done
+          echo "type=$BUMP" >> "$GITHUB_OUTPUT"
+          echo "Bump type: $BUMP"
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-edit
+
+      - name: Bump workspace version
+        run: cargo set-version --workspace --bump "${{ steps.bump.outputs.type }}"
+
+      - name: Aggregate changelog
+        run: bash scripts/aggregate-changelog.sh
+
+      - name: Consume changesets
+        run: |
+          set -euo pipefail
+          find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' -exec git rm -q {} +
+
+      - name: Open release PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          BR="release/v$VER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add -A
+          git commit -m "chore: release v$VER"
+          git push origin "$BR"
+          gh pr create \
+            --base develop \
+            --head "$BR" \
+            --title "chore: release v$VER" \
+            --body "Automated release preparation (bump: ${{ steps.bump.outputs.type }}).
+
+          After this PR is squash-merged into develop, open a develop -> master PR
+          and merge it with a merge commit to cut the release. The Release workflow
+          then tags v$VER and builds the binaries."
