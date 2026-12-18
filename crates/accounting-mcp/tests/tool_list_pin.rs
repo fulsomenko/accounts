@@ -4,14 +4,14 @@ use common::{call, fixture, harness, CallCase, Fixture, Setup};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
-const CLAUDE_MD: &str = include_str!("../../../CLAUDE.md");
+const MCP_TOOLS_MD: &str = include_str!("../../../docs/mcp-tools.md");
 
 fn documented_tools() -> BTreeSet<String> {
-    let body = CLAUDE_MD
+    let body = MCP_TOOLS_MD
         .split("<!-- mcp-tools:start -->")
         .nth(1)
         .and_then(|rest| rest.split("<!-- mcp-tools:end -->").next())
-        .expect("CLAUDE.md has the mcp-tools block");
+        .expect("docs/mcp-tools.md has the mcp-tools block");
     body.lines()
         .filter(|l| l.starts_with("| `"))
         .filter_map(|l| l.split('`').nth(1))
