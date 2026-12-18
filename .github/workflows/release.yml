@@ -1,0 +1,187 @@
+name: Release
+
+# Triggered by a push to master (the develop -> master merge commit that cuts
+# a release). Tags the new version, builds all four binaries for five targets,
+# and attaches the archives plus SHA256SUMS to a GitHub Release.
+#
+# Both branches are protected with enforce_admins, so this workflow never
+# pushes to master or develop — it only creates tags and release assets.
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag and create release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      create: ${{ steps.tagcheck.outputs.create }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: ver
+        run: |
+          set -euo pipefail
+          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Workspace version: $VER"
+
+      - name: Check whether the tag already exists
+        id: tagcheck
+        run: |
+          set -euo pipefail
+          if git rev-parse "v${{ steps.ver.outputs.version }}" >/dev/null 2>&1; then
+            echo "Tag v${{ steps.ver.outputs.version }} exists; this master push is not a release."
+            echo "create=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "create=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create and push tag
+        if: steps.tagcheck.outputs.create == 'true'
+        run: |
+          set -euo pipefail
+          git tag "v${{ steps.ver.outputs.version }}"
+          git push origin "v${{ steps.ver.outputs.version }}"
+
+      - name: Create GitHub Release
+        if: steps.tagcheck.outputs.create == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: tag
+    if: needs.tag.outputs.create == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            cross: true
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: aarch64-apple-darwin
+            os: macos-14
+          - target: x86_64-apple-darwin
+            os: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.tag.outputs.version }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Install cross (aarch64-linux)
+        if: matrix.cross
+        uses: taiki-e/setup-cross-toolchain-action@v1
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Build binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.cross }}" == "true" ]]; then
+            cross build --release --locked \
+              --target "${{ matrix.target }}" \
+              -p accounting-cli -p accounting-tui -p accounting-mcp -p accounting-server
+          else
+            cargo build --release --locked \
+              --target "${{ matrix.target }}" \
+              -p accounting-cli -p accounting-tui -p accounting-mcp -p accounting-server
+          fi
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/accounting"
+          [[ "${{ matrix.os }}" == "windows-latest" ]] && BIN="$BIN.exe"
+          "$BIN" --version
+
+      - name: Package archive (unix)
+        if: matrix.os != 'windows-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          NAME="accounts-v${{ needs.tag.outputs.version }}-${{ matrix.target }}"
+          STAGE="stage/$NAME"
+          mkdir -p "$STAGE"
+          cp "target/${{ matrix.target }}/release/accounting" \
+             "target/${{ matrix.target }}/release/accounting-tui" \
+             "target/${{ matrix.target }}/release/accounting-mcp" \
+             "target/${{ matrix.target }}/release/accounting-server" \
+             "$STAGE/"
+          cp LICENSE README.md "$STAGE/"
+          tar czf "$NAME.tar.gz" -C "$STAGE" .
+          echo "ASSET=$NAME.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Package archive (windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.tag.outputs.version }}"
+          $name = "accounts-v$ver-${{ matrix.target }}"
+          New-Item -ItemType Directory -Path "stage/$name" -Force | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/accounting.exe" `
+                    "target/${{ matrix.target }}/release/accounting-tui.exe" `
+                    "target/${{ matrix.target }}/release/accounting-mcp.exe" `
+                    "target/${{ matrix.target }}/release/accounting-server.exe" `
+                    "stage/$name/"
+          Copy-Item LICENSE, README.md "stage/$name/"
+          Compress-Archive -Path "stage/$name/*" -DestinationPath "$name.zip" -Force
+          "ASSET=$name.zip" | Out-File -Encoding ascii -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload archive to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.tag.outputs.version }}
+          files: ${{ env.ASSET }}
+
+  checksums:
+    name: SHA256SUMS
+    needs: [tag, build]
+    if: needs.tag.outputs.create == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Compute and upload SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ needs.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "v$VER" --repo "$GITHUB_REPOSITORY" --dir dl
+          rm -f dl/SHA256SUMS
+          (cd dl && sha256sum ./* > ../SHA256SUMS)
+          gh release upload "v$VER" SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          echo "## Release v$VER assets" >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
